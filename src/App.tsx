@@ -7,6 +7,7 @@ import ManageTeamPage from "./pages/ManageTeam/ManageTeamPage";
 import TopUpPage from "./pages/TopUp/TopUpPage";
 import FundManagementPage from "./pages/FundManagement/FundManagementPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import UiPreviewPage from "./ui/UiPreviewPage";
 import './App.css'
 
 function App() {
@@ -15,6 +16,8 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
+          {/* Design system preview, dev builds only */}
+          {import.meta.env.DEV && <Route path="/ui/*" element={<UiPreviewPage />} />}
           <Route path="/" element={<Navigate to="/auth" replace />} />
           <Route path="/signup" element={<Navigate to="/auth" replace />} />
           <Route path="/login" element={<Navigate to="/auth" replace />} />

@@ -2,33 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  font-family: 'Helvetica Neue', -apple-system, 'SF Pro Display', system-ui, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+/*
+ * Gong Soccer theme for shadcn/ui.
+ * Every colour in the app comes from these variables (HSL channels, the
+ * shadcn convention). Use the Tailwind names (bg-background, text-primary,
+ * bg-pitch, ...) and never raw hex values. Guidelines: src/ui/README.md
+ */
+@layer base {
+  :root {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 
-  /* shadcn/ui CSS variables */
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --primary: 142 71% 45%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 142 71% 45%;
-  --radius: 0.5rem;
+    /* shadcn/ui semantic tokens */
+    --background: 50 21.4% 94.5%;        /* #F4F3EE ground */
+    --foreground: 150 10% 7.8%;          /* #121614 ink */
+    --card: 0 0% 100%;
+    --card-foreground: 150 10% 7.8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 10% 7.8%;
+    --primary: 74.2 89.8% 57.6%;         /* #C6F432 volt: the main action */
+    --primary-foreground: 150 10% 7.8%;
+    --secondary: 150 10% 7.8%;           /* ink: strong alternative button */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 48 20.8% 90.6%;             /* #ECEAE2 hover fills, tracks */
+    --muted-foreground: 140 3.2% 36.9%;  /* #5B615D secondary text, 5.6:1 */
+    --accent: 48 20.8% 90.6%;
+    --accent-foreground: 150 10% 7.8%;
+    --destructive: 5.9 66.5% 36.3%;      /* #9A2B1F */
+    --destructive-foreground: 0 0% 100%;
+    --border: 49.1 16.4% 86.9%;          /* #E3E1D8 card borders */
+    --input: 50 11.1% 78.8%;             /* #CFCDC3 input / outline borders */
+    --ring: 162.7 61.6% 14.3%;           /* pitch focus ring */
+    --radius: 0.875rem;                  /* 14px fields; cards use rounded-card */
+
+    /* Gong Soccer brand tokens */
+    --pitch: 162.7 61.6% 14.3%;          /* #0E3B2E hero cards, avatars */
+    --pitch-foreground: 0 0% 100%;
+    --pitch-line: 157 40.9% 22.5%;       /* #22513F tracks/dividers on pitch */
+    --pitch-muted: 150 18.5% 78.8%;      /* #BFD3C9 secondary text on pitch */
+    --primary-hover: 74.7 80% 51%;       /* #B5E61E */
+    --secondary-hover: 150 6.7% 17.6%;   /* #2A302D */
+
+    /* Status: text colour on its soft fill passes 4.5:1 */
+    --success: 153 63.3% 21.4%;          /* #14593A */
+    --success-soft: 140 44.7% 90.8%;     /* #DDF2E4 */
+    --warning: 38.9 100% 23.9%;          /* #7A4F00 */
+    --warning-soft: 41.2 86.4% 88.4%;    /* #FBEBC8 */
+    --destructive-soft: 8.3 64.4% 91.2%; /* #F7DEDA */
+    --neutral-soft: 46.7 20% 91.2%;      /* #EDEBE4 */
+  }
 }
 
 body {
