@@ -11,4 +11,13 @@ Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt
 ## Design system
 
 - Build every screen from `@/ui` (shadcn/ui themed to the mockup). Rules and component map: `src/ui/README.md`. Live preview in dev: `/ui`.
-- Existing pages (Auth, Dashboard, Top up, Manage team, Fund management, Complete profile) still use their old hard-coded colours. Migrate each to `@/ui` when we rebuild that screen.
+- All existing pages (Auth, Complete profile, Dashboard, Top up, Manage team, Fund management) are on `@/ui`. Logic and API calls were left unchanged.
+
+## Gaps between the app and the mockup (still to build)
+
+- **Admin bottom nav (Home / Games / Finance / Team).** Not added yet: Games, Finance and Team screens don't exist. Captains reach Manage team from a link card on the dashboard. Switch to `BottomNav` once those screens exist.
+- **Top up: "Pay to" step (mockup screen 6).** The app submits a top-up request straight away; there are no club bank details or reference in the API yet.
+- **Next game and game history on the dashboard.** Restyled (`NextGameCard`, `GameHistoryCard`) but still switched off until the games API exists. Register / Withdraw buttons aren't wired.
+- **Sign up "Team code" and the success screen (mockup 1–2).** The app signs up with email + password, then email verification. No team code field yet.
+- **Profile and Settings** in the profile menu are disabled until those screens exist.
+- `public/soccer-background.jpg` is no longer used (the new auth screens have no photo). Delete it if we don't bring it back.

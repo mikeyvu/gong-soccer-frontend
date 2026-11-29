@@ -1,4 +1,6 @@
+import { Plus } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
+import { Button, Card, CardTitle, Display, Skeleton } from "@/ui";
 
 export default function BalanceCard({
   amount,
@@ -10,32 +12,28 @@ export default function BalanceCard({
   onTopUp?: () => void;
 }) {
   return (
-    <div className="rounded-[12px] bg-white border border-[#EAEAEA] p-6">
-      <p className="text-[#787774] text-xs font-medium uppercase tracking-[0.05em] mb-4">
-        Balance
-      </p>
-      {loading ? (
-        <div className="h-10 w-32 bg-[#F0F0EF] rounded-[6px] animate-pulse" />
-      ) : (
-        <p
-          className="text-[#111111] text-4xl font-bold"
-          style={{ letterSpacing: "-0.02em", lineHeight: 1.1 }}
-        >
-          {formatCurrency(amount ?? 0, "USD")}
-        </p>
-      )}
-      <div className="flex justify-end mt-6">
-        <button
-          type="button"
-          onClick={onTopUp}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#111111] hover:bg-[#333333] text-white text-sm font-medium transition-colors active:scale-[0.98]"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <path d="M6.5 1v11M1 6.5h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          Top Up
-        </button>
+    <Card variant="pitch" aria-busy={loading || undefined}>
+      <CardTitle className="font-normal text-pitch-muted">Your balance</CardTitle>
+      <div className="flex items-center justify-between gap-3">
+        {loading ? (
+          <Skeleton className="h-[52px] w-40 bg-pitch-line" />
+        ) : amount === null ? (
+          <div>
+            <Display as="p" size="lg">—</Display>
+            <p className="m-0 mt-1 text-[13px] text-pitch-muted">Unavailable right now</p>
+          </div>
+        ) : (
+          <Display as="p" size="lg">
+            {formatCurrency(amount, "USD")}
+          </Display>
+        )}
+        {onTopUp && (
+          <Button size="sm" onClick={onTopUp}>
+            <Plus aria-hidden="true" strokeWidth={2.4} />
+            Top up
+          </Button>
+        )}
       </div>
-    </div>
+    </Card>
   );
 }

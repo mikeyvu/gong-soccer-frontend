@@ -1,8 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Camera } from "lucide-react";
+import { AuthScreen, Button, Field, FormMessage } from "@/ui";
 import { completeProfile } from "@/services/profileService";
 import { useAuth } from "@/context/AuthContext";
 
@@ -51,133 +50,54 @@ export default function CompleteProfilePage() {
     }
   }
 
-  const inputClass =
-    "w-full px-4 py-3 h-auto rounded-xl bg-white/10 border border-white/25 text-white placeholder:text-white/40 focus-visible:ring-white/40 focus-visible:border-transparent";
-  const labelClass = "text-white/80 text-sm font-medium mb-1.5";
-
   return (
-    <div
-      className="relative min-h-screen w-full overflow-hidden flex items-center justify-center"
-      style={{ background: "#0a1a0f" }}
-    >
-      <img
-        src="/soccer-background.jpg"
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-105"
-        style={{ filter: "blur(4px) brightness(0.72)" }}
-      />
-
-      <div className="relative z-10 w-full max-w-md mx-4">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/15 border border-white/30 mb-3">
-            <svg viewBox="0 0 24 24" className="w-8 h-8" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="1.5" />
-              <path
-                d="M12 2a10 10 0 0 1 6.32 17.85L14 14l2-4-4-1-4 1 2 4-4.32 5.85A10 10 0 0 1 12 2z"
-                fill="white"
-                opacity="0.85"
-              />
-            </svg>
+    <AuthScreen title="Complete your profile" intro="This helps your captain and teammates recognise you.">
+      <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label={avatarPreview ? "Change profile photo" : "Upload profile photo"}
+            className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-input bg-card text-muted-foreground transition-colors hover:border-pitch hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {avatarPreview ? (
+              <img src={avatarPreview} alt="" className="size-full object-cover" />
+            ) : (
+              <Camera aria-hidden="true" className="size-7" />
+            )}
+          </button>
+          <div className="text-sm">
+            <p className="m-0 font-semibold">Profile photo</p>
+            <p className="m-0 text-muted-foreground">{avatarPreview ? "Tap to change it" : "Optional. Tap to add one"}</p>
           </div>
-          <h1 className="text-white text-2xl font-bold tracking-tight">GongSoccer</h1>
-          <p className="text-white/60 text-sm mt-1">Almost there!</p>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
         </div>
 
-        <div className="rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md p-8 shadow-2xl">
-          <h2 className="text-white text-xl font-semibold mb-1">Complete your profile</h2>
-          <p className="text-white/50 text-sm mb-6">
-            This helps your captain and teammates recognise you.
-          </p>
-
-          {error && <p className="text-red-400 text-sm mb-4 text-center">{error}</p>}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Avatar upload */}
-            <div className="flex flex-col items-center gap-2">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-20 h-20 rounded-full bg-white/10 border-2 border-dashed border-white/30 hover:border-white/60 flex items-center justify-center overflow-hidden transition-colors"
-              >
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Preview" className="w-full h-full object-cover" />
-                ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-8 h-8 text-white/40"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" />
-                    <path d="M21 21a9 9 0 1 0-18 0" />
-                  </svg>
-                )}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarChange}
-              />
-              <span className="text-white/40 text-xs">
-                {avatarPreview ? "Tap to change photo" : "Upload profile photo"}
-              </span>
-            </div>
-
-            <div>
-              <Label htmlFor="fullName" className={labelClass}>
-                Full Name <span className="text-red-400">*</span>
-              </Label>
-              <Input
-                id="fullName"
-                name="fullName"
-                type="text"
-                placeholder="Your full name"
-                value={form.fullName}
-                onChange={handleChange}
-                required
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="dateOfBirth" className={labelClass}>Date of Birth</Label>
-              <Input
-                id="dateOfBirth"
-                name="dateOfBirth"
-                type="date"
-                value={form.dateOfBirth}
-                onChange={handleChange}
-                className={`${inputClass} [color-scheme:dark]`}
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="phone" className={labelClass}>Phone Number</Label>
-              <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                placeholder="+1 234 567 8900"
-                value={form.phone}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 h-auto rounded-xl bg-green-500 hover:bg-green-400 text-white font-semibold text-sm transition-all duration-200 shadow-lg hover:shadow-green-500/30 active:scale-[0.98]"
-            >
-              {loading ? "Saving…" : "Save & Continue"}
-            </Button>
-          </form>
-        </div>
-      </div>
-    </div>
+        <Field
+          label="Full name"
+          name="fullName"
+          type="text"
+          autoComplete="name"
+          placeholder="Your full name"
+          value={form.fullName}
+          onChange={handleChange}
+          required
+        />
+        <Field label="Date of birth" name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} />
+        <Field
+          label="Phone number"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          placeholder="Optional"
+          value={form.phone}
+          onChange={handleChange}
+        />
+        {error && <FormMessage>{error}</FormMessage>}
+        <Button type="submit" disabled={loading} className="mt-auto w-full">
+          {loading ? "Saving…" : "Save and continue"}
+        </Button>
+      </form>
+    </AuthScreen>
   );
 }

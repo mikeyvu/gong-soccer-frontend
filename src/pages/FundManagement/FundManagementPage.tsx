@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getPendingTopUps, approveTopUp, rejectTopUp } from "@/services/topUpService";
 import { getTeamPlayers, getTeamFundBalance } from "@/services/teamService";
@@ -7,10 +7,10 @@ import type { CaptainTopUpRequest, TeamPlayer } from "@/types";
 import TeamFundCard from "@/pages/ManageTeam/components/TeamFundCard";
 import PendingRequestsCard, { type ReviewAction } from "./components/PendingRequestsCard";
 import PlayerCard from "./components/PlayerCard";
+import { AppScreen, Card, ScreenHeader, Skeleton } from "@/ui";
 
 export default function FundManagementPage() {
   const { teamId } = useParams<{ teamId: string }>();
-  const navigate = useNavigate();
 
   const [fundBalance, setFundBalance] = useState<number | null>(null);
   const [fundLoading, setFundLoading] = useState(true);
@@ -118,71 +118,49 @@ export default function FundManagementPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] flex flex-col">
-      <header className="flex items-center gap-2 px-5 py-3.5 bg-white border-b border-[#EAEAEA] sticky top-0 z-40">
-        <button
-          type="button"
-          onClick={() => navigate(`/${teamId}/manage`)}
-          className="flex items-center gap-1.5 text-[#111111] text-sm font-medium px-3 py-1.5 -ml-3 rounded-[8px] hover:bg-[#F7F6F3] transition-colors"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <path d="M8 2L3.5 6.5 8 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Back to Manage Team
-        </button>
-        <h1 className="ml-auto text-[#111111] text-sm font-semibold">Fund Management</h1>
-      </header>
+    <AppScreen>
+      <ScreenHeader title="Fund management" backTo={`/${teamId}/manage`} backLabel="Back to manage team" />
 
-      <main className="flex-1 overflow-y-auto px-4 pt-6 pb-10 w-full max-w-lg mx-auto space-y-3">
-        <div className="fade-in-up" style={{ animationDelay: "0ms" }}>
-          <TeamFundCard amount={fundBalance} loading={fundLoading} error={fundError} />
-        </div>
+      <TeamFundCard amount={fundBalance} loading={fundLoading} error={fundError} />
 
-        <div className="fade-in-up" style={{ animationDelay: "40ms" }}>
-          <PendingRequestsCard
-            requests={requests}
-            loading={loading}
-            loadError={loadError}
-            pageLoading={pageLoading}
-            page={page}
-            totalPages={totalPages}
-            totalElements={totalElements}
-            onPageChange={handlePageChange}
-            busy={busy}
-            rowError={rowError}
-            onReview={handleReview}
-          />
-        </div>
+      <div className="pt-2">
+        <PendingRequestsCard
+          requests={requests}
+          loading={loading}
+          loadError={loadError}
+          pageLoading={pageLoading}
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          onPageChange={handlePageChange}
+          busy={busy}
+          rowError={rowError}
+          onReview={handleReview}
+        />
+      </div>
 
-        <section className="fade-in-up pt-3" style={{ animationDelay: "80ms" }}>
-          <p className="text-[#787774] text-xs font-medium uppercase tracking-[0.05em] mb-3 px-1">
-            Players{!playersLoading && players.length > 0 && ` (${players.length})`}
-          </p>
-          {playersLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[74px] rounded-[12px] bg-white border border-[#EAEAEA] animate-pulse" />
-              ))}
+      <section className="flex flex-col gap-3 pt-4" aria-busy={playersLoading || undefined}>
+        <h2 className="m-0 px-1 text-[15px] font-semibold">
+          Players{!playersLoading && players.length > 0 && ` · ${players.length}`}
+        </h2>
+        {playersLoading ? (
+          <Skeleton className="h-[200px] rounded-card" />
+        ) : playersError ? (
+          <Card variant="dashed">Player list unavailable right now.</Card>
+        ) : players.length === 0 ? (
+          <Card variant="dashed">No players yet. Players show up here once they join the team.</Card>
+        ) : (
+          <Card className="gap-0 py-0">
+            <div className="flex justify-between border-b border-muted py-2.5 text-[13px] text-muted-foreground">
+              <span>Name</span>
+              <span>Balance</span>
             </div>
-          ) : playersError ? (
-            <div className="rounded-[12px] bg-white border border-[#EAEAEA] p-4">
-              <p className="text-[#787774] text-sm">Player list unavailable right now</p>
-            </div>
-          ) : players.length === 0 ? (
-            <div className="rounded-[12px] bg-white border border-[#EAEAEA] p-4">
-              <p className="text-[#787774] text-sm">No players yet.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {players.map((player, i) => (
-                <div key={player.userId} className="fade-in-up" style={{ animationDelay: `${120 + i * 40}ms` }}>
-                  <PlayerCard player={player} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
+            {players.map((player) => (
+              <PlayerCard key={player.userId} player={player} />
+            ))}
+          </Card>
+        )}
+      </section>
+    </AppScreen>
   );
 }
