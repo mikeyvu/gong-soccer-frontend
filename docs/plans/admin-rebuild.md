@@ -1,6 +1,6 @@
 # Plan: rebuild the admin (captain) screens
 
-Status: plan only, nothing built yet.
+Status: plan only, nothing built yet. Decisions from review are in section 6.
 Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt (page "Mockup", row "Admin", screens 8–18).
 Related: `docs/build-notes.md`, `docs/backend-api-requirements.md`, `src/ui/README.md`.
 
@@ -8,7 +8,7 @@ Related: `docs/build-notes.md`, `docs/backend-api-requirements.md`, `src/ui/READ
 
 Captains get the mockup's admin app: a bottom tab bar (**Home / Games / Finance / Team**) instead of the "Manage team" link card on the dashboard. The content of Manage team and Fund management moves into the Finance and Team tabs. Games, transactions and equipment follow once the backend has them.
 
-Captain is the "Admin" of the mockup. In code the role stays `CAPTAIN`; in copy we say "Admin" only where the mockup does ("Your team · Admin", the "Admin" badge in the member list).
+Captain is the "Admin" of the mockup. **Decided: the app says "Captain" everywhere**, never "Admin": "Your team · Captain", a "Captain" badge in the member list. The role stays `CAPTAIN` in code.
 
 ---
 
@@ -38,12 +38,12 @@ Captain is the "Admin" of the mockup. In code the role stays `CAPTAIN`; in copy 
 ### Which screens show the bar
 
 - **Tab roots only:** Home, Games, Finance, Team. This matches the mockup (sub-screens like Game details, Top-up requests and Member list have a Back button and no bar) and the existing rule in `AppScreen` ("`<BottomNav>` on tab root screens only").
-- **Players get no bar.** A player has only one tab (Home), so a bar would be noise. The player dashboard stays as it is today. If players later get their own tabs (e.g. Games to register), we add a player item list then.
+- **Players get no bar (decided).** A player has only one tab (Home), so a bar would be noise. The player dashboard stays as it is today.
 
 ### Home is shared
 
 `/:teamId/dashboard` stays one page for both roles. For captains it adds:
-- the eyebrow "Your team · Admin" (via `TeamSwitcher`, which already shows the role),
+- the eyebrow "Your team · Captain" (via `TeamSwitcher`, which already shows the role),
 - the bottom bar,
 - and **drops the "Manage team" `ListRow`** (the user's main ask).
 
@@ -65,9 +65,9 @@ export function adminNavItems(teamId: string): NavItem[] {
 }
 ```
 
-A small wrapper `AdminBottomNav` (in `src/components/`) reads `teamId` from the route and renders `<BottomNav label="Admin sections" items={adminNavItems(teamId)} />`, or nothing for non-captains. Tab roots pass it as `AppScreen bottomNav={<AdminBottomNav />}`.
+A small wrapper `AdminBottomNav` (in `src/components/`) reads `teamId` from the route and renders `<BottomNav label="Captain sections" items={adminNavItems(teamId)} />`, or nothing for non-captains. Tab roots pass it as `AppScreen bottomNav={<AdminBottomNav />}`.
 
-Tabs that aren't built yet are **left out of the list** (see section 3), so the bar can ship with Home / Finance / Team first.
+All four tabs are in the bar from the first PR. A tab whose backend isn't ready opens a **coming soon** screen (see section 3).
 
 Note: NavLink marks a tab active for its sub-routes too (`/finance/top-ups` would light Finance), but sub-screens don't render the bar, so this doesn't matter.
 
@@ -116,8 +116,8 @@ Shared screens (Top up, Game history) must go back to the role's home, never a h
 | 13 | Finance | `ManageTeamPage` (fund card) + `FundManagementPage` top part | New `FinancePage`: pitch card "Team fund" (reuse `TeamFundCard`, add optional In/Out this month row), `ListRow` "Top-up requests" with `CountBadge`, `ListRow` "Transaction history". | `TeamFundCard` gets optional `monthIn` / `monthOut` (hidden when missing) |
 | 14 | Top-up requests | `FundManagementPage` → `PendingRequestsCard` | New `TopUpRequestsPage`: move the paginated list, approve/reject, 409 handling and race guard from `FundManagementPage` unchanged. Restyle rows as the mockup's cards (avatar, name, ref, date, amount, Decline / Approve). Intro line: "Match each reference with a deposit in the club account before you approve it." | `TopUpRequestCard` (replaces the row inside `PendingRequestsCard`). "Ref" is hidden until the API returns one. |
 | 15 | Transaction history | — | New `TransactionsPage`: `Segmented` All / Money in / Money out, list with `Amount` (signed). | `TransactionRow` |
-| 16 | Team | `ManageTeamPage` → `TeamInfoCard` | New `TeamPage`: pitch card "Invite players with this team code" with the code and **Share code** (Web Share API, fall back to Copy via existing `useCopy`). Team name + location move to a small plain card under it (mockup shows only the code; we keep name/location since Manage team shows them today). Links: Member list ("22 members · 2 admins"), Equipment. | Reuse `JoinCode` from TeamSetup if it fits; otherwise restyle `TeamInfoCard` as the pitch card. |
-| 17 | Member list | `FundManagementPage` → player list (`PlayerCard`) | New `MembersPage`: search box (client-side filter by name/email), "Name / Balance" header, rows with avatar, name, **Admin** badge, balance (`Amount signed={false}`, negative in red). Title "Members · N". | `MemberRow` (from `PlayerCard`) |
+| 16 | Team | `ManageTeamPage` → `TeamInfoCard` | New `TeamPage`: pitch card "Invite players with this team code" with the code and **Share code** (Web Share API, fall back to Copy via existing `useCopy`). Team name + location move to a small plain card under it (mockup shows only the code; we keep name/location since Manage team shows them today). Links: Member list ("22 members"), Equipment. | Reuse `JoinCode` from TeamSetup if it fits; otherwise restyle `TeamInfoCard` as the pitch card. |
+| 17 | Member list | `FundManagementPage` → player list (`PlayerCard`) | New `MembersPage`: search box (client-side filter by name/email), "Name / Balance" header, rows with avatar, name, **Captain** badge, balance (`Amount signed={false}`, negative in red). Title "Members · N". | `MemberRow` (from `PlayerCard`) |
 | 18 | Equipment | — | New `EquipmentPage`: items with quantity and "Kept by …", "Add item" button. Add/edit in a dialog or a small form page. | `EquipmentRow` |
 
 **Deleted at the end:** `ManageTeamPage`, `FundManagementPage` (and their folders' unused components). Nothing is lost: every card moves somewhere above.
@@ -142,7 +142,7 @@ Shared screens (Top up, Game history) must go back to the role's home, never a h
 | Top-up requests: name, ref | add `userFullName`, `reference` to the top-up item (below) | **Missing** (fields) |
 | Transaction history | `GET /captain/transactions` (below) | **Missing** |
 | Team: code, name, location | `GET /captain/team` | Planned |
-| Team: member count, admin count | derived from the members list | Planned (list) |
+| Team: member count | derived from the members list | Planned (list) |
 | Member list | `GET /captain/team/players` | Planned; **needs `role`** (below) |
 | Equipment | equipment endpoints (below) | **Missing** |
 
@@ -173,7 +173,8 @@ Add to each item of `GET /captain/top-ups` (and the approve/reject responses):
 ```json
 [{ "userId": 2, "email": "sam@email.com", "fullName": "Sam Patel", "avatarUrl": null, "balance": 30, "role": "PLAYER" }]
 ```
-- Includes the captain(s) themselves, so the count matches "22 members · 2 admins".
+- Includes the captain, so the member count is everyone on the team. The frontend shows a "Captain" badge on that row.
+- There's no way to change a member's role (decided: captains can't promote members).
 
 #### Games
 
@@ -197,7 +198,8 @@ Response `201`: the game object. `400` if a field is missing, `maxPlayers` < 2, 
 
 `PUT /captain/games/{id}`: same body, response `200`: the game. `409` if the game is cancelled or played. Lowering `maxPlayers` below `registeredCount` moves the last registered players to the top of the wait list (backend decides; frontend shows a warning).
 
-`POST /captain/games/{id}/cancel`: response `200`: the game with `status: "CANCELLED"`. Refunds (if fees were already charged) are a backend decision — see open questions.
+`POST /captain/games/{id}/cancel`: response `200`: the game with `status: "CANCELLED"`.
+- **Decided: fees are refunded.** Cancelling refunds each charged player's fee to their balance and takes it out of the team fund, recorded as transactions. The confirm dialog says so: "Cancel this game? Players get their $10 fee back."
 
 `GET /captain/games/{id}` response `200`: the game object plus
 ```json
@@ -220,7 +222,7 @@ Response `201`: the game object. `400` if a field is missing, `maxPlayers` < 2, 
 }
 ```
 - `amount` is always positive; `direction` gives the sign. The frontend shows `+$50.00` / `−$120.00`.
-- Recording an expense (money out) needs `POST /captain/transactions` `{ "amount", "description", "occurredAt" }` — not in the mockup; see open questions.
+- **Decided: expenses (money out) are recorded from Transaction history.** The exact flow and endpoint (likely `POST /captain/transactions` `{ "amount", "description", "occurredAt" }`) will be designed later; tracked in `NoteTaking.md`.
 
 #### Equipment
 
@@ -232,14 +234,16 @@ Response `201`: the game object. `400` if a field is missing, `maxPlayers` < 2, 
 
 `POST /captain/equipment` `{ "name", "quantity", "keptByUserId" }` → `201` the item. `PUT /captain/equipment/{id}` same body → `200`. `DELETE /captain/equipment/{id}` → `204`.
 
-### Until the backend exists (recommendation: hide)
+### Until the backend exists (decided: "coming soon")
 
-**Recommend: hide what has no backend.** Don't ship "coming soon" screens or mock data in production.
+Screens with no backend yet are **reachable and say "coming soon"**. No mock data in production.
 
-- **Tab missing entirely (Games):** leave it out of the bar. The bar shows Home / Finance / Team until games ship. Three tabs look intentional; a dead tab doesn't.
-- **Link to a sub-screen with no backend (Transaction history, Equipment):** don't render the `ListRow`.
-- **Missing field on a working endpoint (monthIn/Out, ref, role):** hide that bit only (the frontend already treats these as optional).
+- **Whole tab (Games):** the tab is in the bar from PR 1. It opens a tab root titled "Games" with the bar and a dashed card: "Games are coming soon. You'll create games here and see who's registered."
+- **Sub-screens (Transaction history, Equipment):** the `ListRow` on Finance / Team is shown with a "Coming soon" subtitle. It opens the sub-screen (with Back) showing a dashed card, e.g. "Transaction history is coming soon. Every top-up, game fee and expense will show here."
+- **Missing field on a working endpoint (monthIn/Out, ref, role):** hide that bit only (the frontend already treats these as optional). No "coming soon" for single fields.
 - **Planned endpoint that fails (fund balance, team info, players):** keep today's behaviour: a dashed card with one line ("Team fund unavailable right now.").
+
+New `@/ui` pattern: `ComingSoon` (`Card variant="dashed"` with an icon tile and one sentence; title and text as props), with a preview on `/ui`.
 
 One switch per feature, in one file, so turning a feature on is a one-line change and easy to find:
 
@@ -252,7 +256,7 @@ export const features = {
 };
 ```
 
-Routes for a disabled feature redirect to the tab root. In dev, flags can be turned on and the screens built against mocked `/api/**` routes (Playwright) before the backend lands.
+With a flag off, the route renders the coming soon screen; with it on, the real one. Sub-routes of a disabled feature (e.g. `/games/new`) redirect to its root. In dev, flags can be turned on and the screens built against mocked `/api/**` routes (Playwright) before the backend lands.
 
 ---
 
@@ -260,20 +264,23 @@ Routes for a disabled feature redirect to the tab root. In dev, flags can be tur
 
 Each PR: `npm run build` and `npm run lint` pass, plus its own checks below, plus the Playwright script in section 5 for that phase.
 
-### PR 1 — Bottom tab bar; Manage team → Finance + Team tabs
+### PR 1 — Bottom tab bar; Manage team → Finance + Team tabs; coming soon screens
 
 Uses only existing or planned endpoints (`/user/balance`, `/captain/top-ups*`, `/captain/team/fund-balance`, `/captain/team`, `/captain/team/players`).
 
 Files:
 - `src/lib/adminNav.ts` (new): `adminNavItems(teamId)`.
 - `src/lib/features.ts` (new): `games`, `transactions`, `equipment` flags (all off).
+- `src/ui/ComingSoon.tsx` (new) + export from `src/ui/index.ts` + preview on `/ui`.
+- `src/pages/Games/GamesPage.tsx` (new): coming soon tab root with the bar.
+- `src/pages/Finance/TransactionsPage.tsx`, `src/pages/Team/EquipmentPage.tsx` (new): coming soon sub-screens with Back.
 - `src/lib/routes.ts`: add `roleHomePath`.
 - `src/components/AdminBottomNav.tsx` (new).
 - `src/components/ProtectedRoute.tsx`: check the role of the `:teamId` membership.
 - `src/pages/Dashboard/DashboardPage.tsx`: remove the "Manage team" `RoleGate`/`ListRow` and unused imports; pass `bottomNav={<AdminBottomNav />}`.
-- `src/pages/Finance/FinancePage.tsx` (new): `TeamFundCard` + Top-up requests row with `CountBadge` (from `totalElements`).
+- `src/pages/Finance/FinancePage.tsx` (new): `TeamFundCard` + Top-up requests row with `CountBadge` (from `totalElements`) + Transaction history row (coming soon).
 - `src/pages/Finance/TopUpRequestsPage.tsx` (new): logic moved from `FundManagementPage`; `PendingRequestsCard` moved to `src/pages/Finance/components/`.
-- `src/pages/Team/TeamPage.tsx` (new): team code pitch card with Share/Copy, name + location, Member list row (count from players).
+- `src/pages/Team/TeamPage.tsx` (new): team code pitch card with Share/Copy, name + location, Member list row (count from players), Equipment row (coming soon).
 - `src/pages/Team/MembersPage.tsx` (new): player list moved from `FundManagementPage` + search; `PlayerCard` moved to `src/pages/Team/components/MemberRow.tsx`.
 - `src/pages/TopUp/TopUpPage.tsx`: Back uses `roleHomePath`.
 - `src/App.tsx`: new routes under a captain layout route; redirects for `/manage` and `/manage/fund`.
@@ -281,7 +288,8 @@ Files:
 - `docs/build-notes.md`: update the "Admin bottom nav" gap.
 
 Acceptance:
-- Captain dashboard: no "Manage team" card; bar with Home / Finance / Team, Home active (volt pill), `aria-current="page"` on it.
+- Captain dashboard: no "Manage team" card; bar with Home / Games / Finance / Team, Home active (volt pill), `aria-current="page"` on it.
+- Games tab opens a coming soon screen with the bar (Games active). Transaction history and Equipment rows open coming soon screens with Back.
 - Player dashboard: no bar, no captain links.
 - Finance shows team fund and "Top-up requests" with the pending count; tapping it opens the list; approve/reject behave exactly as today (balance + fund update, 409 reloads the list, pagination steps back on an empty last page).
 - Team shows the code (captain only), Share falls back to Copy, Member list opens with search filtering by name/email.
@@ -293,7 +301,7 @@ Acceptance:
 ### PR 2 — Mockup polish on PR 1 screens (field additions)
 
 - Top-up request cards in the mockup layout (`TopUpRequestCard`) with name + optional reference.
-- Member rows with the **Admin** badge and "N members · M admins" on the Team row, once `role` is returned (hidden otherwise).
+- Member rows with the **Captain** badge once `role` is returned (hidden otherwise).
 - Finance "In / Out this month" row when `monthIn`/`monthOut` exist.
 - `src/types/index.ts`: optional fields; `docs/backend-api-requirements.md`: add the field requests.
 
@@ -304,10 +312,10 @@ Acceptance: with the fields mocked, they show; without them, the screens look li
 Behind `features.games`.
 - `src/services/gameService.ts`, types `TeamGame`, `GameDetail`.
 - `src/pages/Games/GamesPage.tsx`, `GameFormPage.tsx` (create), `src/ui` additions: `GameCard` (+ preview on `/ui`).
-- Add Games to `adminNavItems` when the flag is on.
+- With the flag on, the Games tab shows the real screen instead of coming soon.
 - `docs/backend-api-requirements.md`: games section.
 
-Acceptance: bar shows 4 tabs with the flag on; empty state "No games yet. Create one and players can register." when the list is empty; Create validates (required fields, max players ≥ 2, fee ≥ 0, date not in the past) with errors under each field; on success goes to the new game's details.
+Acceptance: with the flag on, the Games tab shows the list; empty state "No games yet. Create one and players can register." when the list is empty; Create validates (required fields, max players ≥ 2, fee ≥ 0, date not in the past) with errors under each field; on success goes to the new game's details.
 
 ### PR 4 — Game details, player list, edit, cancel
 
@@ -323,15 +331,15 @@ Acceptance: registered count + progress match the data; "Full · N waiting" chip
 
 ### PR 6 — Transaction history
 
-Behind `features.transactions`. `TransactionsPage`, `TransactionRow`, `Segmented` filter, paginated "Load more". Finance shows the row when the flag is on.
+Behind `features.transactions`. `TransactionsPage`, `TransactionRow`, `Segmented` filter, paginated "Load more". With the flag on, the Finance row opens the real screen instead of coming soon. Adding an expense here comes later (see `NoteTaking.md`).
 
 ### PR 7 — Equipment
 
-Behind `features.equipment`. `EquipmentPage` with list, Add item / edit in a dialog, delete with confirm. Team shows the row when the flag is on.
+Behind `features.equipment`. `EquipmentPage` with list, Add item / edit in a dialog, delete with confirm. With the flag on, the Team row opens the real screen instead of coming soon.
 
 ### PR 8 — Clean-up
 
-Remove the `/manage` redirects (after one release) and any feature flag whose backend is live everywhere.
+Remove the `/manage` redirects (after one release), any feature flag whose backend is live everywhere, and `ComingSoon` once nothing uses it.
 
 ---
 
@@ -346,7 +354,7 @@ npm run lint
 
 ### Playwright script per phase
 
-A script in the scratchpad (not committed unless we decide to add an e2e suite — see open questions) that:
+A script kept out of the repo (decided: no committed e2e suite) that:
 
 1. Starts Vite against a fake API host:
    ```bash
@@ -365,7 +373,7 @@ A script in the scratchpad (not committed unless we decide to add an e2e suite �
    Two workspaces: captain (`role: "CAPTAIN"`) and player (`role: "PLAYER"`), team id `"12"`.
 3. Mocks the API with `page.route("http://localhost:5179/api/**", …)`, returning the shapes from `docs/backend-api-requirements.md` (and section 3 above for new ones). Record approve/reject calls to assert they happened.
 4. Runs at 390×844 and checks:
-   - **PR 1:** captain dashboard has `nav[aria-label="Admin sections"]` with 3 links and no "Manage team" text; player dashboard has no nav; tapping Finance → `/12/finance`, team fund shows `$1,240.00`, badge shows pending count; Top-up requests → approve one → POST sent, row gone, count updated; Team shows the join code; Members search filters; `/12/manage` and `/12/manage/fund` redirect; player on `/12/finance` ends on `/12/dashboard`; `document.documentElement.scrollWidth <= 390` on each screen.
+   - **PR 1:** captain dashboard has `nav[aria-label="Captain sections"]` with 4 links and no "Manage team" text; player dashboard has no nav; tapping Finance → `/12/finance`, team fund shows `$1,240.00`, badge shows pending count; Top-up requests → approve one → POST sent, row gone, count updated; Team shows the join code; Members search filters; `/12/manage` and `/12/manage/fund` redirect; player on `/12/finance` ends on `/12/dashboard`; `document.documentElement.scrollWidth <= 390` on each screen.
    - **PR 2:** with and without the new optional fields.
    - **PR 3–7:** each new screen loads from mocks, empty state, error state (mock a `500`), and the main action sends the right request body.
 5. Takes a screenshot of each screen (deviceScaleFactor 1 for checks) to compare side by side with the mockup.
@@ -374,13 +382,15 @@ Also check keyboard use once per PR: Tab reaches every bar item and row, focus r
 
 ---
 
-## 6. Open questions
+## 6. Decisions (from review)
 
-1. **Games tab before the games API exists:** hide it (recommended) or show it with a "coming soon" empty state?
-2. **Players' bar:** no bar for players for now (recommended), or a player bar (Home / Games) once registration ships?
-3. **Team tab content:** the mockup shows only the code. Keep team name + location on that screen (recommended), or drop them?
-4. **Cancelling a game:** are fees refunded to players' balances automatically? (Backend decision; changes the confirm text.)
-5. **Money out:** how do expenses (pitch hire, balls) get recorded — an "Add expense" action on Finance or Transactions? Not in the mockup.
-6. **"Admin" vs "Captain":** use "Admin" in copy everywhere (as the mockup does), or keep "Captain" (as the team switcher does today)?
-7. **More than one admin per team:** the mockup says "2 admins". Can a captain promote a member? If so, that's a Member list action plus an endpoint.
-8. **E2E tests:** commit a Playwright suite to the repo (with an npm script), or keep the scripts out of the repo as now?
+| # | Question | Decision |
+|---|---|---|
+| 1 | Screens with no backend yet | Show them with a **coming soon** state (not hidden). |
+| 2 | Bottom bar for players | **No bar** for players. |
+| 3 | Team name + location on the Team tab | **Keep them**, under the team code card. |
+| 4 | Fees when a game is cancelled | **Refunded** to players' balances (and taken out of the team fund). |
+| 5 | Recording expenses (money out) | From **Transaction history**. Details later; see `NoteTaking.md`. |
+| 6 | "Admin" or "Captain" in copy | **Captain** everywhere. |
+| 7 | Captains promoting members | **No.** No role changes in the app. |
+| 8 | Commit a Playwright suite | **No.** Test scripts stay out of the repo. |
