@@ -21,3 +21,24 @@ Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt
 - **Sign up "Team code" and the success screen (mockup 1–2).** The app signs up with email + password, then email verification. No team code field yet.
 - **Profile and Settings** in the profile menu are disabled until those screens exist.
 - `public/soccer-background.jpg` is no longer used (the new auth screens have no photo). Delete it if we don't bring it back.
+
+## Team setup (create or join a team)
+
+Built from the canvas page "Team setup (new)". Flow: Log in → Complete profile (first time) → `/team-setup` when the account has no team → dashboard. Any team page visited without a team redirects to `/team-setup` (`src/lib/routes.ts`, `ProtectedRoute`).
+
+- `/team-setup`: choose Create a new team or Join an existing team.
+- `/team-setup/join`: enter the team ID. A valid code adds the player straight away (no captain approval), then shows the "You're on <team>" screen.
+- `/team-setup/create`: team name + location. The creator becomes captain and sees the team ID with Copy / Share.
+- Manage team (captain-only) now has a **Team information** card: name, location and team ID with Copy. Players never see the ID.
+
+Decided: the team ID is a random code (e.g. `GS-7K4Q`), never the database id, and is not case-sensitive.
+
+**Backend endpoints the frontend now calls (planned, not built yet):**
+
+| Call | Request | Response |
+|---|---|---|
+| `POST /api/teams` | `{ name, location }` | `{ team: { id, name, location, joinCode }, role: "CAPTAIN" }`; the creator becomes captain |
+| `POST /api/teams/join` | `{ joinCode }` (upper-cased, trimmed) | `{ team: { id, name, location }, role: "PLAYER" }`; `404` unknown code, `409` already a member |
+| `GET /api/captain/team` | | `{ id, name, location, joinCode }` |
+
+The login response must return `memberships: []` for a user with no team, so the app can route them to team setup.

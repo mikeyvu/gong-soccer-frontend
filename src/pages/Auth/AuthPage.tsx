@@ -4,6 +4,7 @@ import { MailCheck } from "lucide-react";
 import { AuthScreen, Button, Field, FormMessage } from "@/ui";
 import { signUp, verifyEmail, login as loginService, resendVerification } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
+import { homePath } from "@/lib/routes";
 
 type AuthView = "login" | "signup" | "verify";
 
@@ -44,12 +45,8 @@ export default function AuthPage() {
     try {
       const response = await loginService({ email: form.email, password: form.password });
       const nextAuth = authLogin(response);
-      if (!nextAuth.hasProfile) {
-        navigate("/complete-profile");
-      } else {
-        const teamId = nextAuth.workspace?.activeMembership.teamId ?? "default";
-        navigate(`/${teamId}/dashboard`);
-      }
+      // Complete profile → team setup (no team yet) → dashboard
+      navigate(homePath(nextAuth));
     } catch {
       setError("Invalid email or password.");
     } finally {

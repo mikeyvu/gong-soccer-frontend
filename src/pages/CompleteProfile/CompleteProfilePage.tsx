@@ -4,6 +4,7 @@ import { Camera } from "lucide-react";
 import { AuthScreen, Button, Field, FormMessage } from "@/ui";
 import { completeProfile } from "@/services/profileService";
 import { useAuth } from "@/context/AuthContext";
+import { homePath } from "@/lib/routes";
 
 export default function CompleteProfilePage() {
   const navigate = useNavigate();
@@ -41,8 +42,8 @@ export default function CompleteProfilePage() {
         avatar ?? undefined
       );
       setProfileComplete(user);
-      const teamId = auth.workspace?.activeMembership?.teamId;
-      navigate(teamId ? `/${teamId}/dashboard` : "/auth");
+      // Next: the team's dashboard, or team setup for a new user with no team
+      navigate(homePath({ hasProfile: true, workspace: auth.workspace }));
     } catch {
       setError("Failed to save profile. Please try again.");
     } finally {

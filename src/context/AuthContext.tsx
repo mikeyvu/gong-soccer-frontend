@@ -21,6 +21,8 @@ interface AuthContextValue {
   logout: () => void;
   switchTeam: (teamId: string) => void;
   setProfileComplete: (user: UserProfile) => void;
+  /** Add a team the user just created or joined and make it the active team. */
+  addMembership: (membership: ApiTeamMembership) => TeamMembership;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -87,8 +89,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuth((prev) => ({ ...prev, user, hasProfile: true }));
   }
 
+  function addMembership(membership: ApiTeamMembership): TeamMembership {
+    const added = toTeamMembership(membership);
+    const others = (auth.workspace?.memberships ?? []).filter((m) => m.teamId !== added.teamId);
+    const updated: ActiveWorkspaceState = { memberships: [...others, added], activeMembership: added };
+    localStorage.setItem(WORKSPACE_KEY, JSON.stringify(updated));
+    setAuth((prev) => ({ ...prev, workspace: updated }));
+    return added;
+  }
+
   return (
-    <AuthContext.Provider value={{ auth, login, logout, switchTeam, setProfileComplete }}>
+    <AuthContext.Provider value={{ auth, login, logout, switchTeam, setProfileComplete, addMembership }}>
       {children}
     </AuthContext.Provider>
   );

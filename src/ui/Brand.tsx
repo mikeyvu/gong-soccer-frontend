@@ -1,6 +1,9 @@
 import * as React from "react"
+import { Link } from "react-router-dom"
+import { ChevronLeft } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { Display } from "./Typography"
 
 /** The Gong Soccer wordmark: ring-and-dot mark plus the name. */
@@ -25,9 +28,14 @@ export function AuthScreen({
   intro,
   children,
   footer,
+  backTo,
+  backLabel = "Back",
 }: {
   title: React.ReactNode
   intro?: React.ReactNode
+  /** Steps inside a flow show a back button instead of the wordmark. */
+  backTo?: string
+  backLabel?: string
   children: React.ReactNode
   /** Under the form: switch between log in and sign up, terms. */
   footer?: React.ReactNode
@@ -35,8 +43,16 @@ export function AuthScreen({
   return (
     <div className="min-h-dvh bg-background font-sans text-[15px] text-foreground">
       <div className="mx-auto flex min-h-dvh max-w-app flex-col px-6 pb-7 pt-8">
-        <BrandMark />
-        <Display as="h1" size="xl" className="mt-11">
+        {backTo ? (
+          <Button variant="outline" size="icon" asChild className="-mt-2">
+            <Link to={backTo} aria-label={backLabel}>
+              <ChevronLeft aria-hidden="true" />
+            </Link>
+          </Button>
+        ) : (
+          <BrandMark />
+        )}
+        <Display as="h1" size="xl" className={backTo ? "mt-7" : "mt-11"}>
           {title}
         </Display>
         {intro && <p className="m-0 mt-2 text-muted-foreground">{intro}</p>}
