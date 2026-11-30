@@ -84,7 +84,7 @@ Errors (the frontend shows these exact cases):
 
 ### `GET /captain/team` — team information (Planned, captain only)
 
-Shown on Manage team. This is the only place, besides the create response, where the join code appears.
+Shown on the Team tab (captain only). This is the only place, besides the create response, where the join code appears.
 
 Response `200`:
 ```json

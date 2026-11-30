@@ -11,11 +11,11 @@ Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt
 ## Design system
 
 - Build every screen from `@/ui` (shadcn/ui themed to the mockup). Rules and component map: `src/ui/README.md`. Live preview in dev: `/ui`.
-- All existing pages (Auth, Complete profile, Dashboard, Top up, Manage team, Fund management) are on `@/ui`. Logic and API calls were left unchanged.
+- All existing pages (Auth, Complete profile, Dashboard, Top up, Finance, Team) are on `@/ui`. Logic and API calls were left unchanged.
 
 ## Gaps between the app and the mockup (still to build)
 
-- **Admin bottom nav (Home / Games / Finance / Team).** Not added yet: Games, Finance and Team screens don't exist. Captains reach Manage team from a link card on the dashboard. Switch to `BottomNav` once those screens exist.
+- **Captain bottom nav (Home / Games / Finance / Team).** Done (phase 1 of `docs/plans/admin-rebuild.md`). Manage team and Fund management are gone: their content is now on the Finance and Team tabs. Games, Transaction history and Equipment show a "coming soon" state until their APIs exist.
 - **Top up: "Pay to" step (mockup screen 6).** The app submits a top-up request straight away; there are no club bank details or reference in the API yet.
 - **Next game and game history on the dashboard.** Restyled (`NextGameCard`, `GameHistoryCard`) but still switched off until the games API exists. Register / Withdraw buttons aren't wired.
 - **Sign up "Team code" and the success screen (mockup 1–2).** The app signs up with email + password, then email verification. No team code field yet.
@@ -29,7 +29,7 @@ Built from the canvas page "Team setup (new)". Flow: Log in → Complete profile
 - `/team-setup`: choose Create a new team or Join an existing team.
 - `/team-setup/join`: enter the team ID. A valid code adds the player straight away (no captain approval), then shows the "You're on <team>" screen.
 - `/team-setup/create`: team name + location. The creator becomes captain and sees the team ID with Copy / Share.
-- Manage team (captain-only) now has a **Team information** card: name, location and team ID with Copy. Players never see the ID.
+- The **Team** tab (captain-only) shows the team ID with Share / Copy, then the name and location. Players never see the ID.
 
 Decided: the team ID is a random code (e.g. `GS-7K4Q`), never the database id, and is not case-sensitive.
 

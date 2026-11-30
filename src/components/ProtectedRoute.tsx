@@ -33,11 +33,14 @@ export default function ProtectedRoute({ children, requireProfile = true, minRol
     return <Navigate to={TEAM_SETUP_PATH} replace />;
   }
 
-  if (teamId && !memberships.find((m) => m.teamId === teamId)) {
+  const membership = teamId ? memberships.find((m) => m.teamId === teamId) : auth.workspace?.activeMembership;
+
+  if (teamId && !membership) {
     return <Navigate to={homePath(auth)} replace />;
   }
 
-  if (minRole && !hasRole(auth.workspace?.activeMembership.role, minRole)) {
+  // Check the role in the team in the URL, not the active team's role.
+  if (minRole && !hasRole(membership?.role, minRole)) {
     return <Navigate to={homePath(auth)} replace />;
   }
 

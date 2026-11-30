@@ -21,6 +21,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  ComingSoon,
   CountBadge,
   Display,
   Eyebrow,
@@ -70,7 +71,7 @@ export default function UiPreviewPage() {
   const [amount, setAmount] = useState("50")
 
   return (
-    <AppScreen bottomNav={<BottomNav items={NAV} label="Admin sections" />}>
+    <AppScreen bottomNav={<BottomNav items={NAV} label="Captain sections" />}>
       <ScreenHeader
         eyebrow="Your team"
         title="Gong FC"
@@ -250,6 +251,12 @@ export default function UiPreviewPage() {
           ))}
         </Card>
         <Card variant="dashed">Nobody's waiting yet. New sign-ups queue here once the game is full.</Card>
+      </Section>
+
+      <Section title="Coming soon">
+        <ComingSoon icon={<CalendarDays />} title="Games are coming soon">
+          You'll create games here and see who's registered.
+        </ComingSoon>
       </Section>
     </AppScreen>
   )

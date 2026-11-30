@@ -3,8 +3,8 @@ import { resolveAssetUrl } from "@/lib/utils";
 import { Amount, ListRow, MemberAvatar } from "@/ui";
 import type { TeamPlayer } from "@/types";
 
-/** One player in the members list: avatar, name, balance. Render inside a list Card. */
-export default function PlayerCard({ player }: { player: TeamPlayer }) {
+/** One member in the member list: avatar, name, balance. Render inside a list Card. */
+export default function MemberRow({ player }: { player: TeamPlayer }) {
   // TODO: fall back to username once the backend has one; email for now
   const name = player.fullName || player.email;
 

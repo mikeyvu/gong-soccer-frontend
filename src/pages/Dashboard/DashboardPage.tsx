@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Shield } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import TeamSwitcher from "@/components/TeamSwitcher";
-import RoleGate from "@/components/RoleGate";
+import CaptainBottomNav from "@/components/CaptainBottomNav";
 import {
   AppScreen,
   DropdownMenu,
@@ -12,8 +12,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  IconTile,
-  ListRow,
   MemberAvatar,
 } from "@/ui";
 import BalanceCard from "./components/BalanceCard";
@@ -69,7 +67,7 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <AppScreen>
+    <AppScreen bottomNav={<CaptainBottomNav />}>
       <header className="flex items-center justify-between gap-3 pb-2">
         <TeamSwitcher />
         <ProfileMenu name={fullName} avatarUrl={auth.user?.avatarUrl ? resolveAssetUrl(auth.user.avatarUrl) : undefined} onLogout={logout} />
@@ -85,19 +83,6 @@ export default function DashboardPage() {
       <NextGameCard game={mockNextGame} />
       <GameHistoryCard games={mockGameHistory} />
       */}
-
-      <RoleGate minRole="CAPTAIN">
-        <ListRow
-          to={`/${activeTeamId}/manage`}
-          leading={
-            <IconTile>
-              <Shield />
-            </IconTile>
-          }
-          title="Manage team"
-          subtitle="Team fund, top-up requests and players"
-        />
-      </RoleGate>
     </AppScreen>
   );
 }

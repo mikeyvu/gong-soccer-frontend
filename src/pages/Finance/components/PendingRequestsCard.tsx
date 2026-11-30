@@ -1,9 +1,10 @@
 import { formatCurrency, formatShortDate } from "@/lib/formatters";
-import { Button, Card, CardHeader, CardTitle, CountBadge, Display, MemberAvatar, Skeleton } from "@/ui";
+import { Button, Card, Display, MemberAvatar, Skeleton } from "@/ui";
 import type { CaptainTopUpRequest } from "@/types";
 
 export type ReviewAction = "approve" | "reject";
 
+/** Pending top-up requests with Decline / Approve and paging. State lives in TopUpRequestsPage. */
 export default function PendingRequestsCard({
   requests,
   loading,
@@ -31,12 +32,9 @@ export default function PendingRequestsCard({
 }) {
   return (
     <section className="flex flex-col gap-3" aria-busy={loading || pageLoading || undefined}>
-      <CardHeader className="px-1">
-        <CardTitle className="text-[15px] font-semibold text-foreground">Top-up requests</CardTitle>
-        {!loading && totalElements > 0 && <CountBadge count={totalElements} label={`${totalElements} waiting`} />}
-      </CardHeader>
       <p className="m-0 px-1 text-sm text-muted-foreground">
         Check each payment has reached the club account before you approve it.
+        {!loading && totalElements > 0 && ` ${totalElements} waiting.`}
       </p>
 
       {loading ? (
@@ -69,7 +67,7 @@ export default function PendingRequestsCard({
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <Button size="sm" variant="outline" disabled={rowBusy} onClick={() => onReview(req.id, "reject")}>
-                      {rowBusy && busy?.action === "reject" ? "Rejecting…" : "Reject"}
+                      {rowBusy && busy?.action === "reject" ? "Declining…" : "Decline"}
                     </Button>
                     <Button size="sm" disabled={rowBusy} onClick={() => onReview(req.id, "approve")}>
                       {rowBusy && busy?.action === "approve" ? "Approving…" : "Approve"}

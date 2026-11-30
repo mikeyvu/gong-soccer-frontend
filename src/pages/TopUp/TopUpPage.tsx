@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { ArrowDownLeft } from "lucide-react";
 import { createTopUp, getTopUps } from "@/services/topUpService";
 import { formatCurrency, formatShortDate } from "@/lib/formatters";
+import { roleHomePath } from "@/lib/routes";
+import { useRole } from "@/hooks/useRole";
 import {
   AppScreen,
   Badge,
@@ -32,6 +34,7 @@ const STATUS_BADGE: Record<TopUpStatus, { label: string; variant: "warning" | "s
 
 export default function TopUpPage() {
   const { teamId } = useParams<{ teamId: string }>();
+  const { role } = useRole();
 
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -84,8 +87,8 @@ export default function TopUpPage() {
 
   return (
     <AppScreen>
-      {/* Top up is opened from the dashboard, which serves both roles, so Back always goes there. */}
-      <ScreenHeader title="Top up" backTo={`/${teamId}/dashboard`} backLabel="Back to dashboard" />
+      {/* Shared by players and captains: Back goes to this role's home (docs/build-notes.md). */}
+      <ScreenHeader title="Top up" backTo={roleHomePath(teamId ?? "", role)} backLabel="Back to home" />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 pt-4">
         <div className="text-center">

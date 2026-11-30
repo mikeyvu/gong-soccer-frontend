@@ -1,17 +1,28 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import AuthPage from "./pages/Auth/AuthPage";
 import DashboardPage from "./pages/Dashboard/DashboardPage";
 import CompleteProfilePage from "./pages/CompleteProfile/CompleteProfilePage";
-import ManageTeamPage from "./pages/ManageTeam/ManageTeamPage";
 import TopUpPage from "./pages/TopUp/TopUpPage";
-import FundManagementPage from "./pages/FundManagement/FundManagementPage";
+import GamesPage from "./pages/Games/GamesPage";
+import FinancePage from "./pages/Finance/FinancePage";
+import TopUpRequestsPage from "./pages/Finance/TopUpRequestsPage";
+import TransactionsPage from "./pages/Finance/TransactionsPage";
+import TeamPage from "./pages/Team/TeamPage";
+import MembersPage from "./pages/Team/MembersPage";
+import EquipmentPage from "./pages/Team/EquipmentPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UiPreviewPage from "./ui/UiPreviewPage";
 import TeamStartPage from "./pages/TeamSetup/TeamStartPage";
 import JoinTeamPage from "./pages/TeamSetup/JoinTeamPage";
 import CreateTeamPage from "./pages/TeamSetup/CreateTeamPage";
 import './App.css'
+
+/** <Navigate> for old team routes: fills in :teamId, which Navigate doesn't do itself. */
+function TeamRedirect({ to }: { to: string }) {
+  const { teamId } = useParams<{ teamId: string }>();
+  return <Navigate to={`/${teamId}/${to}`} replace />;
+}
 
 function App() {
   return (
@@ -45,22 +56,26 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* Captain-only screens: the bottom tab bar's Games, Finance and Team, and their sub-screens */}
           <Route
-            path="/:teamId/manage"
+            path="/:teamId"
             element={
               <ProtectedRoute minRole="CAPTAIN">
-                <ManageTeamPage />
+                <Outlet />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/:teamId/manage/fund"
-            element={
-              <ProtectedRoute minRole="CAPTAIN">
-                <FundManagementPage />
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route path="games" element={<GamesPage />} />
+            <Route path="finance" element={<FinancePage />} />
+            <Route path="finance/top-ups" element={<TopUpRequestsPage />} />
+            <Route path="finance/transactions" element={<TransactionsPage />} />
+            <Route path="team" element={<TeamPage />} />
+            <Route path="team/members" element={<MembersPage />} />
+            <Route path="team/equipment" element={<EquipmentPage />} />
+            {/* Old Manage team routes, kept for bookmarks. Remove after one release. */}
+            <Route path="manage" element={<TeamRedirect to="team" />} />
+            <Route path="manage/fund" element={<TeamRedirect to="finance" />} />
+          </Route>
           <Route
             path="/:teamId/top-up"
             element={
