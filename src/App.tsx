@@ -7,6 +7,10 @@ import ManageTeamPage from "./pages/ManageTeam/ManageTeamPage";
 import TopUpPage from "./pages/TopUp/TopUpPage";
 import FundManagementPage from "./pages/FundManagement/FundManagementPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import UiPreviewPage from "./ui/UiPreviewPage";
+import TeamStartPage from "./pages/TeamSetup/TeamStartPage";
+import JoinTeamPage from "./pages/TeamSetup/JoinTeamPage";
+import CreateTeamPage from "./pages/TeamSetup/CreateTeamPage";
 import './App.css'
 
 function App() {
@@ -15,6 +19,8 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
+          {/* Design system preview, dev builds only */}
+          {import.meta.env.DEV && <Route path="/ui/*" element={<UiPreviewPage />} />}
           <Route path="/" element={<Navigate to="/auth" replace />} />
           <Route path="/signup" element={<Navigate to="/auth" replace />} />
           <Route path="/login" element={<Navigate to="/auth" replace />} />
@@ -27,6 +33,10 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* New user without a team: create one or join one by code */}
+          <Route path="/team-setup" element={<ProtectedRoute><TeamStartPage /></ProtectedRoute>} />
+          <Route path="/team-setup/join" element={<ProtectedRoute><JoinTeamPage /></ProtectedRoute>} />
+          <Route path="/team-setup/create" element={<ProtectedRoute><CreateTeamPage /></ProtectedRoute>} />
           <Route
             path="/:teamId/dashboard"
             element={

@@ -13,6 +13,28 @@ export interface ApiTeamMembership {
   role: string;
 }
 
+// Team details a captain can see, including the code players use to join.
+// Shape expected from POST /api/teams and GET /api/captain/team (planned, not built on the backend yet).
+export interface TeamInfo {
+  id: number;
+  name: string;
+  location: string;
+  // Random join code, e.g. "GS-7K4Q". Never the database id, which is guessable.
+  joinCode: string;
+}
+
+// Shape expected from POST /api/teams (planned): the new team, with the creator as captain.
+export interface CreateTeamResponse {
+  team: TeamInfo;
+  role: string;
+}
+
+// Shape expected from POST /api/teams/join (planned): the team joined and the player's role.
+export interface JoinTeamResponse {
+  team: { id: number; name: string; location?: string };
+  role: string;
+}
+
 export interface ActiveWorkspaceState {
   memberships: TeamMembership[];
   activeMembership: TeamMembership;

@@ -1,21 +1,37 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { ArrowDownLeft } from "lucide-react";
 import { createTopUp, getTopUps } from "@/services/topUpService";
 import { formatCurrency, formatShortDate } from "@/lib/formatters";
+import {
+  AppScreen,
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  FormMessage,
+  IconTile,
+  ListRow,
+  ScreenHeader,
+  Skeleton,
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/ui";
 import type { TopUpRequest, TopUpStatus } from "@/types";
 
 // Digits with an optional decimal point and at most 2 decimal places.
 const AMOUNT_PATTERN = /^\d*(\.\d{0,2})?$/;
 
-const STATUS_BADGE: Record<TopUpStatus, { label: string; className: string }> = {
-  PENDING: { label: "Awaiting approval", className: "bg-[#FBF3DB] text-[#956400]" },
-  APPROVED: { label: "Approved", className: "bg-[#EDF3EC] text-[#346538]" },
-  REJECTED: { label: "Rejected", className: "bg-[#FDEBEC] text-[#9F2F2D]" },
+const PRESETS = ["20", "50", "100"];
+
+const STATUS_BADGE: Record<TopUpStatus, { label: string; variant: "warning" | "success" | "destructive" }> = {
+  PENDING: { label: "Awaiting approval", variant: "warning" },
+  APPROVED: { label: "Approved", variant: "success" },
+  REJECTED: { label: "Rejected", variant: "destructive" },
 };
 
 export default function TopUpPage() {
   const { teamId } = useParams<{ teamId: string }>();
-  const navigate = useNavigate();
 
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -37,13 +53,15 @@ export default function TopUpPage() {
   const parsedAmount = parseFloat(amount);
   const canSubmit = !submitting && parsedAmount > 0;
 
+  function updateAmount(value: string) {
+    setAmount(value);
+    setError("");
+    setSuccess("");
+  }
+
   function handleAmountChange(e: ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
-    if (AMOUNT_PATTERN.test(value)) {
-      setAmount(value);
-      setError("");
-      setSuccess("");
-    }
+    if (AMOUNT_PATTERN.test(value)) updateAmount(value);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -56,7 +74,7 @@ export default function TopUpPage() {
       const request = await createTopUp(parsedAmount);
       setHistory((prev) => [request, ...prev]);
       setAmount("");
-      setSuccess("Top-up request submitted — awaiting approval.");
+      setSuccess("Top-up requested. Your balance updates once your captain approves it.");
     } catch {
       setError("Failed to submit top-up. Please try again.");
     } finally {
@@ -65,94 +83,86 @@ export default function TopUpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] flex flex-col">
-      <header className="flex items-center px-5 py-3.5 bg-white border-b border-[#EAEAEA] sticky top-0 z-40">
-        <button
-          type="button"
-          onClick={() => navigate(`/${teamId}/dashboard`)}
-          className="flex items-center gap-1.5 text-[#111111] text-sm font-medium px-3 py-1.5 -ml-3 rounded-[8px] hover:bg-[#F7F6F3] transition-colors"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <path d="M8 2L3.5 6.5 8 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Back to Homepage
-        </button>
-      </header>
+    <AppScreen>
+      {/* Top up is opened from the dashboard, which serves both roles, so Back always goes there. */}
+      <ScreenHeader title="Top up" backTo={`/${teamId}/dashboard`} backLabel="Back to dashboard" />
 
-      <main className="flex-1 overflow-y-auto px-4 pt-6 pb-10 w-full max-w-lg mx-auto space-y-3">
-        <form
-          onSubmit={handleSubmit}
-          className="fade-in-up rounded-[12px] bg-white border border-[#EAEAEA] p-6"
-          style={{ animationDelay: "0ms" }}
-        >
-          <label
-            htmlFor="top-up-amount"
-            className="block text-[#787774] text-xs font-medium uppercase tracking-[0.05em] mb-4"
-          >
-            Top Up Amount
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6 pt-4">
+        <div className="text-center">
+          <label htmlFor="top-up-amount" className="text-sm font-medium text-muted-foreground">
+            Enter amount
           </label>
-          <div className="flex items-center gap-2 rounded-[8px] border border-[#EAEAEA] px-3 focus-within:border-[#111111] transition-colors">
-            <span className="text-[#787774] text-lg">$</span>
+          <div className="mx-auto mt-2.5 flex w-fit items-center border-b-2 border-foreground pb-1">
+            <span aria-hidden="true" className="font-display text-[72px] font-bold leading-none text-muted-foreground">
+              $
+            </span>
             <input
               id="top-up-amount"
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="0.00"
+              placeholder="0"
               value={amount}
               onChange={handleAmountChange}
-              className="flex-1 py-3 bg-transparent text-[#111111] text-lg outline-none placeholder:text-[#C4C4C2]"
+              size={Math.max(amount.length, 1) + 1}
+              className="min-w-[2ch] max-w-[6ch] bg-transparent font-display text-[88px] font-bold leading-none text-foreground outline-none placeholder:text-muted-foreground/40 focus-visible:outline-none"
             />
           </div>
+        </div>
 
-          {error && <p className="text-[#9F2F2D] text-sm mt-3">{error}</p>}
-          {success && <p className="text-[#346538] text-sm mt-3">{success}</p>}
-
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="w-full mt-6 px-4 py-2.5 rounded-[6px] bg-[#111111] hover:bg-[#333333] text-white text-sm font-medium transition-colors active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
-          >
-            {submitting ? "Submitting…" : "Submit"}
-          </button>
-        </form>
-
-        <section
-          className="fade-in-up rounded-[12px] bg-white border border-[#EAEAEA] p-6"
-          style={{ animationDelay: "80ms" }}
+        <ToggleGroup
+          type="single"
+          aria-label="Quick amounts"
+          value={PRESETS.includes(amount) ? amount : ""}
+          onValueChange={(v) => v && updateAmount(v)}
+          className="grid grid-cols-3"
         >
-          <p className="text-[#787774] text-xs font-medium uppercase tracking-[0.05em] mb-4">
-            Transaction History
-          </p>
-          {historyLoading ? (
-            <div className="space-y-3">
-              <div className="h-10 bg-[#F0F0EF] rounded-[6px] animate-pulse" />
-              <div className="h-10 bg-[#F0F0EF] rounded-[6px] animate-pulse" />
-            </div>
-          ) : history.length === 0 ? (
-            <p className="text-[#787774] text-sm">No transactions yet.</p>
-          ) : (
-            <ul className="divide-y divide-[#EAEAEA]">
-              {history.map((tx) => {
-                const badge = STATUS_BADGE[tx.status];
-                return (
-                  <li key={tx.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-                    <div>
-                      <p className="text-[#111111] text-sm font-medium">
-                        {formatCurrency(tx.amount, "USD")}
-                      </p>
-                      <p className="text-[#787774] text-xs mt-0.5">{formatShortDate(tx.createdAt)}</p>
-                    </div>
-                    <span className={`text-xs font-medium px-2 py-1 rounded-[6px] ${badge.className}`}>
-                      {badge.label}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </main>
-    </div>
+          {PRESETS.map((v) => (
+            <ToggleGroupItem key={v} value={v}>
+              ${v}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+
+        {error && <FormMessage>{error}</FormMessage>}
+        {success && <FormMessage tone="success">{success}</FormMessage>}
+
+        <Button type="submit" disabled={!canSubmit} className="w-full">
+          {submitting ? "Submitting…" : "Request top-up"}
+        </Button>
+      </form>
+
+      <Card className="mt-4 gap-1 pb-1.5" aria-busy={historyLoading || undefined}>
+        <CardTitle>Your top-ups</CardTitle>
+        {historyLoading ? (
+          <div className="flex flex-col gap-3 py-3">
+            <Skeleton className="h-11" />
+            <Skeleton className="h-11" />
+          </div>
+        ) : history.length === 0 ? (
+          <p className="m-0 py-4 text-sm text-muted-foreground">No top-ups yet. Requests you make show up here.</p>
+        ) : (
+          <div>
+            {history.map((tx) => {
+              const badge = STATUS_BADGE[tx.status];
+              return (
+                <ListRow
+                  key={tx.id}
+                  variant="plain"
+                  leading={
+                    <IconTile className="bg-success-soft text-success">
+                      <ArrowDownLeft />
+                    </IconTile>
+                  }
+                  title={formatCurrency(tx.amount, "USD")}
+                  subtitle={formatShortDate(tx.createdAt)}
+                  trailing={<Badge variant={badge.variant}>{badge.label}</Badge>}
+                />
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </AppScreen>
   );
 }
