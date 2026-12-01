@@ -33,7 +33,9 @@ export default function PendingRequestsCard({
   return (
     <section className="flex flex-col gap-3" aria-busy={loading || pageLoading || undefined}>
       <p className="m-0 px-1 text-sm text-muted-foreground">
-        Check each payment has reached the club account before you approve it.
+        {requests.some((r) => r.reference)
+          ? "Match each reference with a deposit in the club account before you approve it."
+          : "Check each payment has reached the club account before you approve it."}
         {!loading && totalElements > 0 && ` ${totalElements} waiting.`}
       </p>
 
@@ -53,13 +55,23 @@ export default function PendingRequestsCard({
           <div className={`flex flex-col gap-3 transition-opacity ${pageLoading ? "opacity-60" : ""}`}>
             {requests.map((req) => {
               const rowBusy = busy?.id === req.id;
+              const name = req.userFullName || req.userEmail;
+              const when = formatShortDate(req.createdAt);
               return (
                 <Card key={req.id}>
                   <div className="flex items-center gap-3">
-                    <MemberAvatar name={req.userEmail} />
+                    <MemberAvatar name={name} />
                     <div className="min-w-0 flex-1">
-                      <p className="m-0 truncate font-semibold">{req.userEmail}</p>
-                      <p className="m-0 mt-0.5 text-[13px] text-muted-foreground">{formatShortDate(req.createdAt)}</p>
+                      <p className="m-0 truncate font-semibold">{name}</p>
+                      <p className="m-0 mt-0.5 truncate text-[13px] text-muted-foreground">
+                        {req.reference ? (
+                          <>
+                            Ref <span className="font-mono">{req.reference}</span> · {when}
+                          </>
+                        ) : (
+                          when
+                        )}
+                      </p>
                     </div>
                     <Display as="p" size="xs" className="shrink-0">
                       {formatCurrency(req.amount, "USD")}
