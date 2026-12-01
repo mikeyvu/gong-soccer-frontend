@@ -5,6 +5,7 @@ import { AuthScreen, Button, Field, FormMessage } from "@/ui";
 import { signUp, verifyEmail, login as loginService, resendVerification } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
 import { homePath } from "@/lib/routes";
+import { consumeSessionExpired } from "@/lib/session";
 
 type AuthView = "login" | "signup" | "verify";
 
@@ -17,7 +18,9 @@ export default function AuthPage() {
   const { login: authLogin } = useAuth();
   const [view, setView] = useState<AuthView>("login");
   const [pendingEmail, setPendingEmail] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    consumeSessionExpired() ? "Your session has expired. Please log in again." : ""
+  );
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({

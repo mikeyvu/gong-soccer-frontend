@@ -3,15 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { Check } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { joinTeam, normalizeJoinCode } from "@/services/teamService";
+import { joinTeam, normalizeJoinCode, teamConflictReason } from "@/services/teamService";
 import { TEAM_SETUP_PATH } from "@/lib/routes";
 import { AuthScreen, Button, Display, Field } from "@/ui";
 import type { JoinTeamResponse, TeamMembership } from "@/types";
 
 function joinErrorMessage(err: unknown): string {
-  if (isAxiosError(err)) {
-    if (err.response?.status === 404) return "No team found with that ID. Check it with your captain and try again.";
-    if (err.response?.status === 409) return "You're already on this team.";
+  const conflict = teamConflictReason(err);
+  if (conflict === "ALREADY_IN_A_TEAM") return "You're already on another team. For now you can only be on one team.";
+  if (conflict === "ALREADY_MEMBER") return "You're already on this team.";
+  if (isAxiosError(err) && err.response?.status === 404) {
+    return "No team found with that ID. Check it with your captain and try again.";
   }
   return "Couldn't join the team. Please try again.";
 }

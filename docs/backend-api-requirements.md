@@ -18,6 +18,8 @@ Source of truth: `src/services/*.ts` and `src/types/index.ts` on branch `claude/
 - **IDs:** team and user ids are numbers in responses. The frontend turns team ids into strings for its routes.
 - **Roles:** `"CAPTAIN"`, `"PLAYER"` or `"SPECTATOR"`. The frontend also accepts a `ROLE_` prefix (`"ROLE_CAPTAIN"`).
 - **Captain-only endpoints** (`/captain/*`) return `403` for non-captains. They're single-team for now: the team comes from the token.
+- **Expired or invalid token:** return `401`. On a `401` from any call except `/auth/*`, the frontend signs the user out and shows "Your session has expired. Please log in again." on the login screen.
+- **Error bodies** are ignored, except the `reason` on a team setup `409` (below).
 
 ---
 
@@ -54,6 +56,7 @@ Response `201`:
 
 Errors:
 - `400`: name or location is missing or too long.
+- `409` with `{ "reason": "ALREADY_IN_A_TEAM" }`: the caller is already on a team (one team per user for now). Shown: "You're already on a team. For now you can only be on one team."
 - Any other error: the frontend shows "Couldn't create the team. Please try again."
 
 ### `POST /teams/join` — join a team by code (Planned)
@@ -80,7 +83,8 @@ Errors (the frontend shows these exact cases):
 | Status | When | Message shown |
 |---|---|---|
 | `404` | No team has this code | "No team found with that ID. Check it with your captain and try again." |
-| `409` | The caller is already a member of this team | "You're already on this team." |
+| `409` + `{ "reason": "ALREADY_MEMBER" }` | The caller is already a member of this team | "You're already on this team." |
+| `409` + `{ "reason": "ALREADY_IN_A_TEAM" }` | The caller is on a different team (one team per user for now) | "You're already on another team. For now you can only be on one team." |
 | other | anything else | "Couldn't join the team. Please try again." |
 
 ### `GET /captain/team` — team information (Planned, captain only)

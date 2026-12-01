@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import api from "../shared/services/api";
 import type { TeamFundBalance, TeamPlayer, TeamInfo, CreateTeamResponse, JoinTeamResponse } from "@/types";
 
@@ -36,4 +37,13 @@ export const getTeamInfo = async (): Promise<TeamInfo> => {
 /** Join codes are typed by people: ignore case and surrounding spaces. */
 export function normalizeJoinCode(code: string): string {
     return code.trim().toUpperCase();
+}
+
+/** Why a create or join was refused with 409, from the backend's { "reason": … } body. */
+export type TeamConflictReason = "ALREADY_MEMBER" | "ALREADY_IN_A_TEAM";
+
+export function teamConflictReason(err: unknown): TeamConflictReason | null {
+  if (!isAxiosError(err) || err.response?.status !== 409) return null;
+  const reason = (err.response.data as { reason?: string } | undefined)?.reason;
+  return reason === "ALREADY_IN_A_TEAM" ? "ALREADY_IN_A_TEAM" : "ALREADY_MEMBER";
 }
