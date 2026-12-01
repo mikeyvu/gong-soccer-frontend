@@ -6,19 +6,20 @@ import { getPendingTopUps } from "@/services/topUpService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
 import { AppScreen, CountBadge, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamFundCard from "./components/TeamFundCard";
+import type { TeamFundBalance } from "@/types";
 
 /** Finance tab (mockup 13): team fund, link to top-up requests, link to transactions. */
 export default function FinancePage() {
   const { teamId } = useParams<{ teamId: string }>();
 
-  const [fundBalance, setFundBalance] = useState<number | null>(null);
+  const [fund, setFund] = useState<TeamFundBalance | null>(null);
   const [fundLoading, setFundLoading] = useState(true);
   const [fundError, setFundError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     getTeamFundBalance()
-      .then((data) => { if (!cancelled) setFundBalance(data.fundBalance); })
+      .then((data) => { if (!cancelled) setFund(data); })
       .catch(() => { if (!cancelled) setFundError(true); })
       .finally(() => { if (!cancelled) setFundLoading(false); });
     return () => { cancelled = true; };
@@ -39,7 +40,13 @@ export default function FinancePage() {
     <AppScreen bottomNav={<CaptainBottomNav />}>
       <ScreenHeader title="Finance" />
 
-      <TeamFundCard amount={fundBalance} loading={fundLoading} error={fundError} />
+      <TeamFundCard
+        amount={fund?.fundBalance ?? null}
+        monthIn={fund?.monthIn}
+        monthOut={fund?.monthOut}
+        loading={fundLoading}
+        error={fundError}
+      />
 
       <ListRow
         to={`/${teamId}/finance/top-ups`}

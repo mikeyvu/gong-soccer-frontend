@@ -92,15 +92,20 @@ export interface UserBalance {
 export interface TeamFundBalance {
   teamId: number;
   fundBalance: number;
+  // Totals for the current calendar month, both positive. Optional: the Finance tab hides the row when missing.
+  monthIn?: number;
+  monthOut?: number;
 }
 
-// Shape expected from GET /api/captain/team/players (planned, not built on the backend yet)
+// Shape returned by GET /api/captain/team/players (includes the captain)
 export interface TeamPlayer {
   userId: number;
   email: string;
   fullName: string | null;
   avatarUrl: string | null;
   balance: number;
+  // Optional until the backend sends it; may carry a ROLE_ prefix. The member list shows a Captain badge.
+  role?: string;
 }
 
 export type TopUpStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -118,6 +123,9 @@ export interface CaptainTopUpRequest {
   id: number;
   userId: number;
   userEmail: string;
+  // Optional until the backend sends them. Name falls back to the email; the reference is hidden when missing.
+  userFullName?: string | null;
+  reference?: string | null;
   amount: number;
   status: TopUpStatus;
   createdAt: string;

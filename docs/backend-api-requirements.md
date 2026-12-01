@@ -6,6 +6,7 @@ Source of truth: `src/services/*.ts` and `src/types/index.ts` on branch `claude/
 **Status key:**
 - **Exists:** the frontend already uses it against the backend. Keep the shape.
 - **Planned:** the frontend already calls it, but the backend doesn't have it yet. **Build these.**
+- **Requested field:** an optional field on an existing endpoint. The frontend reads it when it's there and hides that bit of the screen when it isn't.
 
 ## Conventions
 
@@ -175,10 +176,21 @@ Response `200`, paginated with a zero-based `page`:
 - Approving adds `amount` to **both** the player's balance and the team fund. The frontend updates both without refetching.
 - `409` if the request was already reviewed. The frontend then reloads the list.
 
-## 5. Team fund and players (Planned)
+**Requested fields (phase 2):** add to each top-up item (in `content` and in the approve/reject responses):
+```json
+{ "userFullName": "Sam Patel", "reference": "GS-0117" }
+```
+- `userFullName`: can be `null`; the frontend shows `userEmail` instead.
+- `reference`: the code the player puts on their bank transfer. Shown as "Ref GS-0117" on the request card. Optional until the top-up "Pay to" step exists.
+
+## 5. Team fund and players (Exists)
 
 ### `GET /captain/team/fund-balance` — captain only
 Response `200`: `{ "teamId": 33, "fundBalance": 1240 }`.
+
+**Requested fields (phase 2):** `{ "monthIn": 610, "monthOut": 285 }`
+- Totals for the current calendar month in the team's time zone, both positive numbers.
+- Shown as "In this month +$610.00" and "Out this month −$285.00" on the Finance tab. The row is hidden unless both are present.
 
 ### `GET /captain/team/players` — captain only
 Response `200`:
@@ -189,6 +201,9 @@ Response `200`:
 ```
 - `fullName` can be `null`; the frontend shows the email instead.
 - `balance` can be negative.
+- Includes the captain.
+
+**Requested field (phase 2):** `"role": "CAPTAIN"` (or `"PLAYER"`; a `ROLE_` prefix is fine) on each item. The member list shows a Captain badge on that row.
 
 ---
 
