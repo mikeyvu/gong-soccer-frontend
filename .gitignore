@@ -28,3 +28,9 @@ dist-ssr
 
 # Local handover notes
 backend-brief-top-up.md
+
+# Plan docs stay local: never commit or push them
+docs/plans/
+plans/
+*.plan.md
+PLAN.md
