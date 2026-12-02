@@ -19,6 +19,8 @@ export function ParticipantStatusBadge({ status, slot }: { status: ParticipantSt
       return <Badge variant="warning">Wait list{slot != null ? ` · #${slot}` : ""}</Badge>
     case "cancelled":
       return <Badge variant="neutral">Cancelled</Badge>
+    case "withdrew":
+      return <Badge variant="neutral">Withdrew</Badge>
   }
 }
 

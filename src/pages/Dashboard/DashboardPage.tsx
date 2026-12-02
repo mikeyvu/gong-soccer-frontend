@@ -15,10 +15,9 @@ import {
   MemberAvatar,
 } from "@/ui";
 import BalanceCard from "./components/BalanceCard";
-// TODO: re-enable once Balance Card is done
-// import NextGameCard from "./components/NextGameCard";
-// import GameHistoryCard from "./components/GameHistoryCard";
-// import { mockNextGame, mockGameHistory } from "@/mocks/dashboardMocks";
+import NextGameSection from "./components/NextGameSection";
+import { features } from "@/lib/features";
+import { useRole } from "@/hooks/useRole";
 import { getUserBalance } from "@/services/profileService";
 import { resolveAssetUrl } from "@/lib/utils";
 
@@ -50,6 +49,7 @@ function ProfileMenu({ name, avatarUrl, onLogout }: { name: string; avatarUrl?: 
 export default function DashboardPage() {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
+  const { isCaptain } = useRole();
 
   const fullName = auth.user?.fullName ?? "";
   const activeTeamId = auth.workspace?.activeMembership.teamId;
@@ -79,10 +79,9 @@ export default function DashboardPage() {
         onTopUp={() => activeTeamId && navigate(`/${activeTeamId}/top-up`)}
       />
 
-      {/* TODO: re-enable once Balance Card is done
-      <NextGameCard game={mockNextGame} />
-      <GameHistoryCard games={mockGameHistory} />
-      */}
+      {features.games && activeTeamId && (
+        <NextGameSection teamId={activeTeamId} isCaptain={isCaptain} onBalanceChange={setBalance} />
+      )}
     </AppScreen>
   );
 }

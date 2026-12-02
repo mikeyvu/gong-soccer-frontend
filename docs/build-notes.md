@@ -17,7 +17,7 @@ Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt
 
 - **Captain bottom nav (Home / Games / Finance / Team).** Done (phase 1 of `docs/plans/admin-rebuild.md`). Manage team and Fund management are gone: their content is now on the Finance and Team tabs. Games, Transaction history and Equipment show a "coming soon" state until their APIs exist.
 - **Top up: "Pay to" step (mockup screen 6).** The app submits a top-up request straight away; there are no club bank details or reference in the API yet.
-- **Next game and game history on the dashboard.** Restyled (`NextGameCard`, `GameHistoryCard`) but still switched off until the games API exists. Register / Withdraw buttons aren't wired.
+- **Games (phases 3–5) are built behind `VITE_FEATURE_GAMES`.** Turn it on with `VITE_FEATURE_GAMES=true` in `.env` once the backend's games endpoints are live (contract: `docs/backend-api-requirements.md`, section 6). With it off, Games shows "coming soon", Home has no next game, and game routes redirect.
 - **Sign up "Team code" and the success screen (mockup 1–2).** The app signs up with email + password, then email verification. No team code field yet.
 - **Profile and Settings** in the profile menu are disabled until those screens exist.
 - `public/soccer-background.jpg` is no longer used (the new auth screens have no photo). Delete it if we don't bring it back.

@@ -211,6 +211,79 @@ Response `200`:
 
 ---
 
+## 6. Games (Planned, phases 3–5)
+
+The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. Sent to the backend session for review; this section changes if they reply with a different final contract.
+
+### Rules (decided)
+
+- The fee comes off when a player **registers**. It's refunded on withdraw and when the game is cancelled.
+- When a game is full, new sign-ups join the **wait list** and aren't charged.
+  - When a registered player withdraws, the first on the wait list moves up and is charged then.
+  - That charge can take their balance below zero.
+- Registering for a free spot needs `balance >= fee`.
+- **Cancelling** refunds every registered player from the team fund and clears the wait list.
+- The **fee can't change** once anyone has registered.
+- Lowering `maxPlayers` below `registeredCount` moves the last-registered players to the top of the wait list and refunds them.
+- A game becomes `PLAYED` once `startsAt` has passed.
+- Captains can register for games like any player.
+
+### Shapes
+
+Game (lists):
+```json
+{ "id": 51, "startsAt": "2026-12-05T16:00:00+11:00", "location": "Beaton Park, Gwynneville", "maxPlayers": 18, "fee": 10,
+  "status": "SCHEDULED", "registeredCount": 14, "waitlistCount": 0, "myStatus": "NONE", "myWaitlistPosition": null }
+```
+- `status`: `"SCHEDULED"`, `"CANCELLED"` or `"PLAYED"`.
+- `myStatus`: the caller's own place in the game. One of `"NONE"`, `"REGISTERED"`, `"WAITLISTED"` or `"WITHDRAWN"`.
+- `startsAt`: the frontend sends local time with the browser's UTC offset and shows times in the viewer's time zone.
+
+Game detail: the game plus these fields:
+```json
+{ "players": [{ "userId": 2, "fullName": "Liam Nguyen", "email": "liam@email.com", "avatarUrl": null, "registeredAt": "…" }],
+  "waitlist": [{ "userId": 9, "fullName": "Kai Ito", "email": "kai@email.com", "avatarUrl": null, "position": 1, "joinedAt": "…" }],
+  "feesCollected": 140 }
+```
+- `players` is in registration order; `waitlist` is ordered by position.
+- `fullName` can be `null`; the frontend then shows `email`.
+- `feesCollected` is for captains only.
+
+### Endpoints
+
+| Call | Who | Response | Used by |
+|---|---|---|---|
+| `GET /games?status=UPCOMING` | any member | `[Game]`, soonest first | Home next game and later games; Games tab |
+| `GET /games?status=CANCELLED` | any member | `[Game]` | Games tab, "Cancelled" section |
+| `GET /games/{id}` | any member | Game detail; `404` if not in the caller's team | Game details, Player list, Edit form |
+| `POST /captain/games` | captain | `201` Game detail | Create game |
+| `PUT /captain/games/{id}` | captain | `200` Game detail | Edit game |
+| `POST /captain/games/{id}/cancel` | captain | `200` Game detail, `status: "CANCELLED"` | Cancel game |
+| `POST /games/{id}/register` | any member | `{ "status": "REGISTERED" \| "WAITLISTED", "position": null \| 3, "balance": 32.5 }` | Register / Join the wait list |
+| `POST /games/{id}/withdraw` | any member | `{ "status": "WITHDRAWN", "balance": 42.5 }` | Withdraw / Leave the wait list |
+| `GET /user/games/history` | any member | `[{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }]`, newest first | Game history |
+
+Create and edit body: `{ "startsAt": "2026-12-26T16:00:00+11:00", "location": "Wollongong Showground", "maxPlayers": 18, "fee": 12.5 }`. Return `400` if:
+- a field is missing;
+- `maxPlayers` is below 2 or above 40;
+- `fee` is below 0;
+- `location` is blank or longer than 80 characters;
+- `startsAt` is in the past.
+
+The `balance` in the register and withdraw responses is the caller's new balance. Home updates the balance card from it without refetching.
+
+`409` reasons (the frontend shows a message for each):
+
+| Reason | When | Message shown |
+|---|---|---|
+| `INSUFFICIENT_BALANCE` | Register for a free spot with `balance < fee` | "Your balance is too low for the $10.00 fee. Top up first." |
+| `ALREADY_REGISTERED` | Register while registered or waiting | "You're already signed up for this game." |
+| `NOT_REGISTERED` | Withdraw while not signed up | "You're not signed up for this game." |
+| `GAME_CLOSED` | Register, withdraw, edit or cancel a cancelled or played game | "This game is no longer open for sign-ups." / "…can't be edited." / "…already cancelled or played." |
+| `FEE_LOCKED` | Edit changes the fee while players are registered | "The fee can't change once players have registered." |
+
+---
+
 ## Not called yet (for later)
 
-The design also has games (create a game; register, withdraw and the wait list; game history), transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
+The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
