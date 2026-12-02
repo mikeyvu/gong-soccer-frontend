@@ -1,8 +1,7 @@
 /**
- * Feature switches, one per feature whose backend isn't live everywhere yet.
- * Off: the screen shows "coming soon" and its sub-routes redirect. Turn one on with
- * VITE_FEATURE_<NAME>=true in .env (or the build environment).
+ * Feature switches. Each feature is on by default; set VITE_FEATURE_<NAME>=false in .env (or the
+ * build environment) to hide it. When off, the screen shows "coming soon" and its sub-routes redirect.
  */
 export const features = {
-  games: import.meta.env.VITE_FEATURE_GAMES === "true",
+  games: import.meta.env.VITE_FEATURE_GAMES !== "false",
 };

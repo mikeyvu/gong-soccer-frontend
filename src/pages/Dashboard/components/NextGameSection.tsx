@@ -10,7 +10,7 @@ import type { TeamGame } from "@/types";
 
 /**
  * Home: next game with registration, later games (players), and a link to game history (mockups 4 and 8).
- * Shown when VITE_FEATURE_GAMES is on.
+ * Hidden when VITE_FEATURE_GAMES=false.
  */
 export default function NextGameSection({
   teamId,
