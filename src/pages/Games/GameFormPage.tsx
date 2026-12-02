@@ -57,6 +57,10 @@ export default function GameFormPage() {
   const closed = Boolean(original && original.status !== "SCHEDULED");
   const max = Number(form.maxPlayers);
   const overflow = original && Number.isInteger(max) && max >= 2 && max < original.registeredCount ? original.registeredCount - max : 0;
+  const promoted =
+    original && Number.isInteger(max) && max > original.registeredCount && original.waitlistCount > 0
+      ? Math.min(original.waitlistCount, max - original.registeredCount)
+      : 0;
   const backTo = editing ? `/${teamId}/games/${gameId}` : `/${teamId}/games`;
 
   function set<K extends keyof FormState>(key: K, value: string) {
@@ -143,6 +147,11 @@ export default function GameFormPage() {
           {overflow > 0 && original && (
             <p role="status" className="m-0 rounded-lg bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
               {overflow} registered player{overflow === 1 ? "" : "s"} will move to the top of the wait list and get {money(original.fee)} back.
+            </p>
+          )}
+          {promoted > 0 && original && (
+            <p role="status" className="m-0 rounded-lg bg-success-soft px-4 py-3 text-sm font-medium text-success">
+              {promoted} player{promoted === 1 ? "" : "s"} on the wait list will move up and pay {money(original.fee)}.
             </p>
           )}
           <p className="m-0 text-sm text-muted-foreground">

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
-import { money } from "@/lib/games";
+import { dateTile, money } from "@/lib/games";
 import { getMyGameHistory } from "@/services/gameService";
-import { AppScreen, Badge, Card, ScreenHeader, Skeleton, StatTile } from "@/ui";
+import { AppScreen, Badge, Button, Card, ScreenHeader, Skeleton, StatTile } from "@/ui";
 import type { GameHistoryItem } from "@/types";
 
 const OUTCOME: Record<GameHistoryItem["outcome"], { label: string; variant: "success" | "neutral" | "destructive" }> = {
@@ -14,11 +14,11 @@ const OUTCOME: Record<GameHistoryItem["outcome"], { label: string; variant: "suc
 };
 
 function DateTile({ iso }: { iso: string }) {
-  const d = new Date(iso);
+  const { day, month } = dateTile(iso);
   return (
     <span aria-hidden="true" className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-tile bg-background">
-      <span className="font-display text-[22px] font-bold leading-none">{String(d.getDate()).padStart(2, "0")}</span>
-      <span className="text-[11px] font-semibold uppercase text-muted-foreground">{d.toLocaleString("en-GB", { month: "short" })}</span>
+      <span className="font-display text-[22px] font-bold leading-none">{day}</span>
+      <span className="text-[11px] font-semibold uppercase text-muted-foreground">{month}</span>
     </span>
   );
 }
@@ -28,14 +28,36 @@ export default function GameHistoryPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
   const { role } = useRole();
   const [items, setItems] = useState<GameHistoryItem[] | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [error, setError] = useState(false);
+  const [moreLoading, setMoreLoading] = useState(false);
+  const [moreError, setMoreError] = useState(false);
 
   useEffect(() => {
     let off = false;
-    getMyGameHistory().then((h) => { if (!off) setItems(h); }).catch(() => { if (!off) setError(true); });
+    getMyGameHistory(0)
+      .then((h) => { if (!off) { setItems(h.content); setTotalPages(h.totalPages); } })
+      .catch(() => { if (!off) setError(true); });
     return () => { off = true; };
   }, []);
 
+  async function loadMore() {
+    setMoreLoading(true);
+    setMoreError(false);
+    try {
+      const h = await getMyGameHistory(page + 1);
+      setItems((prev) => [...(prev ?? []), ...h.content]);
+      setPage(h.page);
+      setTotalPages(h.totalPages);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setMoreLoading(false);
+    }
+  }
+
+  // Totals cover the games loaded so far: the API has no season summary yet.
   const played = items?.filter((i) => i.outcome === "PLAYED") ?? [];
   const spent = played.reduce((s, i) => s + i.charged, 0);
 
@@ -71,6 +93,12 @@ export default function GameHistoryPage() {
               </ul>
             </Card>
           )}
+          {page + 1 < totalPages && (
+            <Button variant="outline" className="w-full" disabled={moreLoading} onClick={loadMore}>
+              {moreLoading ? "Loading…" : "Show older games"}
+            </Button>
+          )}
+          {moreError && <p role="alert" className="m-0 text-sm text-destructive">Couldn't load more. Please try again.</p>}
         </>
       )}
     </AppScreen>

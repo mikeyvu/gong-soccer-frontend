@@ -15,7 +15,7 @@ import { cancelGame, gameConflictReason } from "@/services/gameService";
 import { formatGameWhen, money } from "@/lib/games";
 import type { GameDetail } from "@/types";
 
-/** Cancel game with a confirm step (mockup 11). Refunds every registered player. */
+/** Cancel game with a confirm step (mockup 11). Refunds every registered player and clears the wait list. */
 export default function CancelGameDialog({ game, onCancelled }: { game: GameDetail; onCancelled: (g: GameDetail) => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +51,7 @@ export default function CancelGameDialog({ game, onCancelled }: { game: GameDeta
           <AlertDialogDescription>
             {formatGameWhen(game.startsAt)} at {game.location}.{" "}
             {n > 0
-              ? `${n} player${n === 1 ? "" : "s"} get their ${money(game.fee)} fee back from the team fund.`
+              ? `${n} player${n === 1 ? "" : "s"} get their ${money(game.fee)} fee back on their balance.`
               : "Nobody has registered yet."}{" "}
             This can't be undone.
           </AlertDialogDescription>

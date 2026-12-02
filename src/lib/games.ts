@@ -3,47 +3,90 @@ import { formatCurrency } from "./formatters";
 
 export const money = (n: number) => formatCurrency(n, "USD");
 
-const time = (d: Date) =>
-  d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace("AM", "am").replace("PM", "pm");
+/**
+ * Game times follow the team, not the viewer. Every team is in Sydney for now; later each team
+ * gets its own zone from its location. The backend sends every game timestamp with the team's
+ * offset (e.g. "2026-12-05T16:00:00+11:00"), so screens show the wall-clock time in the string as is.
+ */
+export const TEAM_TIME_ZONE = "Australia/Sydney";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+type Wall = { y: number; mo: number; d: number; h: number; mi: number };
+
+/** The date and time written in an ISO string, ignoring the viewer's zone. */
+function wall(iso: string): Wall {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (m && /([+-]\d{2}:?\d{2})$/.test(iso)) {
+    return { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
+  }
+  // No offset in the string (or a "Z"): show it in the team's zone.
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: TEAM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(iso)).map((p) => [p.type, p.value])
+  );
+  return { y: +parts.year, mo: +parts.month, d: +parts.day, h: +parts.hour, mi: +parts.minute };
+}
+
+const weekday = (w: Wall) => WEEKDAYS[new Date(Date.UTC(w.y, w.mo - 1, w.d)).getUTCDay()];
+const clock = (w: Wall) => `${w.h % 12 || 12}:${pad(w.mi)} ${w.h >= 12 ? "pm" : "am"}`;
 
 /** "Sat 5 Dec · 4:00 pm" (card titles, mockup 9). */
 export function formatGameWhen(iso: string): string {
-  const d = new Date(iso);
-  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  return `${day} · ${time(d)}`;
+  const w = wall(iso);
+  return `${weekday(w).slice(0, 3)} ${w.d} ${MONTHS[w.mo - 1].slice(0, 3)} · ${clock(w)}`;
 }
 
 /** "Saturday 5 December · 4:00 pm" (game details, mockup 11). */
 export function formatGameWhenLong(iso: string): string {
-  const d = new Date(iso);
-  const day = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  return `${day} · ${time(d)}`;
+  const w = wall(iso);
+  return `${weekday(w)} ${w.d} ${MONTHS[w.mo - 1]} · ${clock(w)}`;
 }
 
-/** "Mon 30 Nov" (wait list join dates). */
-export function formatDayMonth(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+/** "Mon 30 Nov" (wait list join dates). Empty when the date is missing or unreadable. */
+export function formatDayMonth(iso: string | null | undefined): string {
+  if (!iso || Number.isNaN(Date.parse(iso))) return "";
+  const w = wall(iso);
+  return `${weekday(w).slice(0, 3)} ${w.d} ${MONTHS[w.mo - 1].slice(0, 3)}`;
 }
 
-/** Local date and time from the form → ISO with the browser's UTC offset, e.g. 2026-12-05T16:00:00+11:00. */
+/** Day number and short month for date tiles: { day: "05", month: "Dec" }. */
+export function dateTile(iso: string): { day: string; month: string } {
+  const w = wall(iso);
+  return { day: pad(w.d), month: MONTHS[w.mo - 1].slice(0, 3) };
+}
+
+/** The team zone's UTC offset at a given instant, in minutes. */
+function zoneOffset(at: number): number {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: TEAM_TIME_ZONE, timeZoneName: "longOffset" })
+    .formatToParts(new Date(at))
+    .find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const m = name.match(/GMT([+-])(\d{2}):?(\d{2})?/);
+  return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) : 0;
+}
+
+/** The form's date and kick-off, in the team's zone → ISO with that zone's offset, e.g. 2026-12-05T16:00:00+11:00. */
 export function toStartsAt(date: string, timeOfDay: string): string {
-  const d = new Date(`${date}T${timeOfDay}:00`);
-  const off = -d.getTimezoneOffset();
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = timeOfDay.split(":").map(Number);
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  // Two passes settle the offset across daylight-saving changes.
+  let off = zoneOffset(asUtc);
+  off = zoneOffset(asUtc - off * 60000);
   const sign = off >= 0 ? "+" : "-";
-  const pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, "0");
-  return `${date}T${timeOfDay}:00${sign}${pad(off / 60)}:${pad(off % 60)}`;
+  return `${date}T${pad(h)}:${pad(mi)}:00${sign}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
 }
 
-/** ISO → the form's local date (YYYY-MM-DD) and time (HH:MM). */
+/** ISO from the API → the form's date (YYYY-MM-DD) and time (HH:MM), as written. */
 export function fromStartsAt(iso: string): { date: string; time: string } {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
+  const w = wall(iso);
+  return { date: `${w.y}-${pad(w.mo)}-${pad(w.d)}`, time: `${pad(w.h)}:${pad(w.mi)}` };
 }
 
+/** Today's date in the team's zone. */
 export function todayLocal(): string {
   return fromStartsAt(new Date().toISOString()).date;
 }
@@ -76,4 +119,5 @@ export function myBadgeStatus(status: MyGameStatus): ParticipantStatus | null {
   }
 }
 
+/** Name for player lists. Players don't get emails (captains only), so the last fallback is "Player". */
 export const playerName = (p: { fullName: string | null; email?: string }) => p.fullName || p.email || "Player";
