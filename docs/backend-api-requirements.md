@@ -211,9 +211,9 @@ Response `200`:
 
 ---
 
-## 6. Games (Planned, phases 3–5)
+## 6. Games (Built on backend branch `feature/games`, not merged yet)
 
-The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. Reviewed by the backend (building on `feature/games`); their changes are folded in below. The final contract follows once they've tested it.
+The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commit `308a25a`, tested end to end). Turn the switch on once that branch is merged and deployed.
 
 ### Rules (decided)
 
@@ -257,7 +257,9 @@ Game detail: the game plus these fields:
 ```
 - `players` is in registration order; `waitlist` is ordered by position.
 - `fullName` can be `null`. `email` is sent to captains only, so players see "Player" when there's no name.
-- `feesCollected` is for captains only.
+- `feesCollected` is for captains only: the fees currently held for registered players.
+- `avatarUrl` is a path relative to the backend (`/uploads/avatars/…`) or `null`.
+- Money comes back with 2 decimals (`10.00`).
 
 ### Endpoints
 
@@ -273,12 +275,13 @@ Game detail: the game plus these fields:
 | `POST /games/{id}/withdraw` | any member | `{ "status": "WITHDRAWN", "balance": 42.5 }` | Withdraw / Leave the wait list |
 | `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }], page, size, totalElements, totalPages }`, newest first. Default size 20, max 50 | Game history ("Show older games") |
 
-A user with no team gets `403` on `/games`.
+A user with no team gets `403` on every games endpoint. `GET /games` with any other `status` gets `400`; history `size` outside 1–50 gets `400`. History leaves out games the caller only waited on.
 
 Create and edit body: `{ "startsAt": "2026-12-26T16:00:00+11:00", "location": "Wollongong Showground", "maxPlayers": 18, "fee": 12.5 }`. Return `400` if:
-- a field is missing;
+- the body or a field is missing;
+- `startsAt` has no offset;
 - `maxPlayers` is below 2 or above 40;
-- `fee` is below 0;
+- `fee` is below 0 or has more than 2 decimals;
 - `location` is blank or longer than 80 characters;
 - `startsAt` is in the past.
 
