@@ -54,7 +54,7 @@ function GamesList({ teamId }: { teamId: string }) {
   );
 }
 
-/** Games tab (mockup 9). "Coming soon" until VITE_FEATURE_GAMES is on. */
+/** Games tab (mockup 9). "Coming soon" when VITE_FEATURE_GAMES=false. */
 export default function GamesPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
   return (

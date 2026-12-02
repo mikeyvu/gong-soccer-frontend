@@ -213,7 +213,7 @@ Response `200`:
 
 ## 6. Games (Built on backend branch `feature/games`, not merged yet)
 
-The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commits `308a25a` and `33a8975`, tested end to end; backend PR mikeyvu/gong-soccer-backend#7). Turn the switch on once that branch is merged and deployed.
+Games are on by default. Building with `VITE_FEATURE_GAMES=false` hides them: Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commits `308a25a` and `33a8975`, tested end to end; backend PR mikeyvu/gong-soccer-backend#7). Merge and deploy it together with the frontend games PR.
 
 ### Rules (decided)
 
