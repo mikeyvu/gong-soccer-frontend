@@ -18,6 +18,8 @@ Source of truth: `src/services/*.ts` and `src/types/index.ts` on branch `claude/
 - **IDs:** team and user ids are numbers in responses. The frontend turns team ids into strings for its routes.
 - **Roles:** `"CAPTAIN"`, `"PLAYER"` or `"SPECTATOR"`. The frontend also accepts a `ROLE_` prefix (`"ROLE_CAPTAIN"`).
 - **Captain-only endpoints** (`/captain/*`) return `403` for non-captains. They're single-team for now: the team comes from the token.
+- **Expired or invalid token:** return `401`. On a `401` from any call except `/auth/*`, the frontend signs the user out and shows "Your session has expired. Please log in again." on the login screen.
+- **Error bodies** are ignored, except the `reason` on a team setup `409` (below).
 
 ---
 
@@ -54,6 +56,7 @@ Response `201`:
 
 Errors:
 - `400`: name or location is missing or too long.
+- `409` with `{ "reason": "ALREADY_IN_A_TEAM" }`: the caller is already on a team (one team per user for now). Shown: "You're already on a team. For now you can only be on one team."
 - Any other error: the frontend shows "Couldn't create the team. Please try again."
 
 ### `POST /teams/join` — join a team by code (Planned)
@@ -80,7 +83,8 @@ Errors (the frontend shows these exact cases):
 | Status | When | Message shown |
 |---|---|---|
 | `404` | No team has this code | "No team found with that ID. Check it with your captain and try again." |
-| `409` | The caller is already a member of this team | "You're already on this team." |
+| `409` + `{ "reason": "ALREADY_MEMBER" }` | The caller is already a member of this team | "You're already on this team." |
+| `409` + `{ "reason": "ALREADY_IN_A_TEAM" }` | The caller is on a different team (one team per user for now) | "You're already on another team. For now you can only be on one team." |
 | other | anything else | "Couldn't join the team. Please try again." |
 
 ### `GET /captain/team` — team information (Planned, captain only)
@@ -207,6 +211,94 @@ Response `200`:
 
 ---
 
+## 6. Games (Built on backend branch `feature/games`, not merged yet)
+
+The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commits `308a25a` and `33a8975`, tested end to end; backend PR mikeyvu/gong-soccer-backend#7). Turn the switch on once that branch is merged and deployed.
+
+### Rules (decided)
+
+- The fee comes off the player's balance when they **register**. It goes back on withdraw and when the game is cancelled.
+- **Fees and refunds don't touch the team fund.** The fund is the cash the club holds, so only approved top-ups add to it. `feesCollected` is worked out from the registrations.
+- Every fee and refund is recorded as a transaction (for transaction history, phase 6).
+- When a game is full, new sign-ups join the **wait list** and aren't charged.
+  - When a registered player withdraws, the first on the wait list moves up and is charged then.
+  - That charge can take their balance below zero.
+- Registering for a free spot needs `balance >= fee`.
+- **Cancelling** refunds every registered player from the team fund and clears the wait list.
+- The **fee can't change** once anyone has registered.
+- Lowering `maxPlayers` below `registeredCount` refunds the last-registered players and moves them to the top of the wait list, in their registration order.
+- Raising `maxPlayers` promotes players from the wait list and charges them, as a withdraw does.
+- Leaving the wait list sets `myStatus` back to `"NONE"`. `"WITHDRAWN"` means you were registered and withdrew; you can register again.
+- Cancelling clears the wait list, and those players' `myStatus` becomes `"NONE"`.
+- A game becomes `PLAYED` once `startsAt` has passed.
+- Captains can register for games like any player.
+
+### Shapes
+
+Game (lists):
+```json
+{ "id": 51, "startsAt": "2026-12-05T16:00:00+11:00", "location": "Beaton Park, Gwynneville", "maxPlayers": 18, "fee": 10,
+  "status": "SCHEDULED", "registeredCount": 14, "waitlistCount": 0, "myStatus": "NONE", "myWaitlistPosition": null }
+```
+- `status`: `"SCHEDULED"`, `"CANCELLED"` or `"PLAYED"`.
+- `myStatus`: the caller's own place in the game. One of `"NONE"`, `"REGISTERED"`, `"WAITLISTED"` or `"WITHDRAWN"`.
+- **Time zone:** game times follow the team, not the viewer.
+  - Every team is in `Australia/Sydney` for now.
+  - The backend returns `startsAt` and the other game timestamps with the team's offset, e.g. `"2026-12-26T16:00:00+11:00"`.
+  - The frontend shows the date and time exactly as written, whatever the viewer's zone.
+  - It sends `startsAt` with the team zone's offset; a value without an offset gets `400`.
+  - Later, each team gets its own zone from its location.
+
+Game detail: the game plus these fields:
+```json
+{ "players": [{ "userId": 2, "fullName": "Liam Nguyen", "email": "liam@email.com", "avatarUrl": null, "registeredAt": "…" }],
+  "waitlist": [{ "userId": 9, "fullName": "Kai Ito", "email": "kai@email.com", "avatarUrl": null, "position": 1, "joinedAt": "…" }],
+  "feesCollected": 140 }
+```
+- `players` is in registration order; `waitlist` is ordered by position.
+- `fullName` can be `null`. `email` is sent to captains only, so players see "Player" when there's no name.
+- `feesCollected` is for captains only: the fees currently held for registered players.
+- `avatarUrl` is a path relative to the backend (`/uploads/avatars/…`) or `null`.
+- Money comes back with 2 decimals (`10.00`).
+
+### Endpoints
+
+| Call | Who | Response | Used by |
+|---|---|---|---|
+| `GET /games?status=UPCOMING` | any member | `[Game]`, soonest first | Home next game and later games; Games tab |
+| `GET /games?status=CANCELLED` | any member | `[Game]` | Games tab, "Cancelled" section |
+| `GET /games/{id}` | any member | Game detail; `404` if not in the caller's team | Game details, Player list, Edit form |
+| `POST /captain/games` | captain | `201` Game detail | Create game |
+| `PUT /captain/games/{id}` | captain | `200` Game detail | Edit game |
+| `POST /captain/games/{id}/cancel` | captain | `200` Game detail, `status: "CANCELLED"` | Cancel game |
+| `POST /games/{id}/register` | any member | `{ "status": "REGISTERED" \| "WAITLISTED", "position": null \| 3, "balance": 32.5 }` | Register / Join the wait list |
+| `POST /games/{id}/withdraw` | any member | `{ "status": "WITHDRAWN", "balance": 42.5 }` | Withdraw / Leave the wait list |
+| `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }], page, size, totalElements, totalPages, "playedCount": 2, "totalCharged": 20.00 }`. `playedCount` and `totalCharged` are all-time totals across every page and feed the "Games played" / "Spent on games" tiles, newest first. Default size 20, max 50 | Game history ("Show older games") |
+
+A user with no team gets `403` on every games endpoint. `GET /games` with any other `status` gets `400`; history `size` outside 1–50 gets `400`. History leaves out games the caller only waited on.
+
+Create and edit body: `{ "startsAt": "2026-12-26T16:00:00+11:00", "location": "Wollongong Showground", "maxPlayers": 18, "fee": 12.5 }`. Return `400` if:
+- the body or a field is missing;
+- `startsAt` has no offset;
+- `maxPlayers` is below 2 or above 40;
+- `fee` is below 0 or has more than 2 decimals;
+- `location` is blank or longer than 80 characters;
+- `startsAt` is in the past.
+
+The `balance` in the register and withdraw responses is the caller's new balance. Home updates the balance card from it without refetching.
+
+`409` reasons (the frontend shows a message for each):
+
+| Reason | When | Message shown |
+|---|---|---|
+| `INSUFFICIENT_BALANCE` | Register for a free spot with `balance < fee` | "Your balance is too low for the $10.00 fee. Top up first." |
+| `ALREADY_REGISTERED` | Register while registered or waiting | "You're already signed up for this game." |
+| `NOT_REGISTERED` | Withdraw while not signed up | "You're not signed up for this game." |
+| `GAME_CLOSED` | Register, withdraw, edit or cancel a cancelled or played game | "This game is no longer open for sign-ups." / "…can't be edited." / "…already cancelled or played." |
+| `FEE_LOCKED` | Edit changes the fee while at least one player is registered (wait-listed players don't count; sending the same fee is fine) | "The fee can't change once players have registered." |
+
+---
+
 ## Not called yet (for later)
 
-The design also has games (create a game; register, withdraw and the wait list; game history), transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
+The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.

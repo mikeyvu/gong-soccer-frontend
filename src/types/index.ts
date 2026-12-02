@@ -63,17 +63,84 @@ export interface LoginResponse {
   memberships?: ApiTeamMembership[];
 }
 
-export type GameStatus = 'upcoming' | 'past' | 'cancelled';
-export type ParticipantStatus = 'waitingList' | 'registered' | 'cancelled';
+// Registration status shown on badges (dashboard, game cards, player lists).
+export type ParticipantStatus = 'waitingList' | 'registered' | 'cancelled' | 'withdrew';
 
-export interface Game {
-  id: string;
-  title: string;
-  dateTime: string;
-  venue: string;
-  status: GameStatus;
-  participantStatus: ParticipantStatus;
-  participantSlot?: number;
+// ---- Games (phases 3-5). Shapes agreed with the backend: docs/backend-api-requirements.md, section 6.
+
+export type GameState = 'SCHEDULED' | 'CANCELLED' | 'PLAYED';
+/** The caller's own place in a game. Captains can register too. */
+export type MyGameStatus = 'NONE' | 'REGISTERED' | 'WAITLISTED' | 'WITHDRAWN';
+
+// One game in a list: GET /api/games?status=UPCOMING|CANCELLED
+export interface TeamGame {
+  id: number;
+  startsAt: string;
+  location: string;
+  maxPlayers: number;
+  fee: number;
+  status: GameState;
+  registeredCount: number;
+  waitlistCount: number;
+  myStatus: MyGameStatus;
+  myWaitlistPosition: number | null;
+}
+
+export interface GamePlayer {
+  userId: number;
+  fullName: string | null;
+  email?: string;
+  avatarUrl: string | null;
+  registeredAt: string;
+}
+
+export interface GameWaitlistEntry {
+  userId: number;
+  fullName: string | null;
+  email?: string;
+  avatarUrl: string | null;
+  position: number;
+  joinedAt: string;
+}
+
+// GET /api/games/{id}, and the captain create/edit/cancel responses
+export interface GameDetail extends TeamGame {
+  players: GamePlayer[];
+  waitlist: GameWaitlistEntry[];
+  /** Captains only. */
+  feesCollected?: number | null;
+}
+
+// POST /api/captain/games and PUT /api/captain/games/{id}
+export interface GameInput {
+  startsAt: string;
+  location: string;
+  maxPlayers: number;
+  fee: number;
+}
+
+// POST /api/games/{id}/register
+export interface RegisterResult {
+  status: 'REGISTERED' | 'WAITLISTED';
+  position: number | null;
+  /** The caller's balance after the fee came off. */
+  balance: number;
+}
+
+// POST /api/games/{id}/withdraw
+export interface WithdrawResult {
+  status: 'WITHDRAWN';
+  balance: number;
+}
+
+// GET /api/user/games/history: a PageResponse of these, plus all-time totals (GameHistoryPage)
+export interface GameHistoryItem {
+  gameId: number;
+  startsAt: string;
+  location: string;
+  fee: number;
+  outcome: 'PLAYED' | 'WITHDREW' | 'CANCELLED';
+  charged: number;
 }
 
 export interface FinanceBalance {
@@ -141,10 +208,10 @@ export interface PageResponse<T> {
   totalPages: number;
 }
 
-export interface GameHistoryEntry {
-  id: string;
-  title: string;
-  date: string;
-  venue: string;
-  result: string;
+// GET /api/user/games/history?page=&size=
+export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
+  /** Games the caller played, across all pages (no seasons yet, so all-time). */
+  playedCount?: number;
+  /** Fees kept for those games. */
+  totalCharged?: number;
 }

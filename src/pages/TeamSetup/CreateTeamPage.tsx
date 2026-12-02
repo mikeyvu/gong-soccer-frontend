@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { createTeam } from "@/services/teamService";
+import { createTeam, teamConflictReason } from "@/services/teamService";
 import { TEAM_SETUP_PATH } from "@/lib/routes";
 import { AppScreen, AuthScreen, Badge, Button, Card, CardTitle, Display, Field, FormMessage } from "@/ui";
 import type { CreateTeamResponse, TeamMembership } from "@/types";
@@ -98,8 +98,12 @@ export default function CreateTeamPage() {
       const created = await createTeam({ name, location });
       const membership = addMembership(created);
       setResult({ created, membership });
-    } catch {
-      setError("Couldn't create the team. Please try again.");
+    } catch (err) {
+      setError(
+        teamConflictReason(err)
+          ? "You're already on a team. For now you can only be on one team."
+          : "Couldn't create the team. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }

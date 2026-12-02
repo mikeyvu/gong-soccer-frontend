@@ -5,6 +5,11 @@ import DashboardPage from "./pages/Dashboard/DashboardPage";
 import CompleteProfilePage from "./pages/CompleteProfile/CompleteProfilePage";
 import TopUpPage from "./pages/TopUp/TopUpPage";
 import GamesPage from "./pages/Games/GamesPage";
+import GameFormPage from "./pages/Games/GameFormPage";
+import GameDetailsPage from "./pages/Games/GameDetailsPage";
+import GamePlayersPage from "./pages/Games/GamePlayersPage";
+import GameHistoryPage from "./pages/Games/GameHistoryPage";
+import { features } from "./lib/features";
 import FinancePage from "./pages/Finance/FinancePage";
 import TopUpRequestsPage from "./pages/Finance/TopUpRequestsPage";
 import TransactionsPage from "./pages/Finance/TransactionsPage";
@@ -22,6 +27,12 @@ import './App.css'
 function TeamRedirect({ to }: { to: string }) {
   const { teamId } = useParams<{ teamId: string }>();
   return <Navigate to={`/${teamId}/${to}`} replace />;
+}
+
+/** Screens behind a feature flag: while it's off, send people to the screen that says "coming soon". */
+function FeatureRoute({ on, fallback, children }: { on: boolean; fallback: string; children: React.ReactNode }) {
+  const { teamId } = useParams<{ teamId: string }>();
+  return on ? <>{children}</> : <Navigate to={`/${teamId}/${fallback}`} replace />;
 }
 
 function App() {
@@ -66,6 +77,8 @@ function App() {
             }
           >
             <Route path="games" element={<GamesPage />} />
+            <Route path="games/new" element={<FeatureRoute on={features.games} fallback="games"><GameFormPage /></FeatureRoute>} />
+            <Route path="games/:gameId/edit" element={<FeatureRoute on={features.games} fallback="games"><GameFormPage /></FeatureRoute>} />
             <Route path="finance" element={<FinancePage />} />
             <Route path="finance/top-ups" element={<TopUpRequestsPage />} />
             <Route path="finance/transactions" element={<TransactionsPage />} />
@@ -75,6 +88,21 @@ function App() {
             {/* Old Manage team routes, kept for bookmarks. Remove after one release. */}
             <Route path="manage" element={<TeamRedirect to="team" />} />
             <Route path="manage/fund" element={<TeamRedirect to="finance" />} />
+          </Route>
+          {/* Game screens shared by players and captains */}
+          <Route
+            path="/:teamId"
+            element={
+              <ProtectedRoute>
+                <FeatureRoute on={features.games} fallback="dashboard">
+                  <Outlet />
+                </FeatureRoute>
+              </ProtectedRoute>
+            }
+          >
+            <Route path="games/:gameId" element={<GameDetailsPage />} />
+            <Route path="games/:gameId/players" element={<GamePlayersPage />} />
+            <Route path="history" element={<GameHistoryPage />} />
           </Route>
           <Route
             path="/:teamId/top-up"

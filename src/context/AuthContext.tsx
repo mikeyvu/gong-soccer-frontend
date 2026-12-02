@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import type { AuthState, UserProfile, ActiveWorkspaceState, LoginResponse, ApiTeamMembership, TeamMembership, Role } from "@/types";
-import { setTokenGetter } from "@/shared/services/api";
+import { setTokenGetter, setUnauthorizedHandler } from "@/shared/services/api";
+import { markSessionExpired } from "@/lib/session";
 
 function toTeamMembership(membership: ApiTeamMembership): TeamMembership {
   return {
@@ -42,6 +43,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Keep the token getter in sync with current state via closure ref
   setTokenGetter(() => auth.token);
+  // 401 on a signed-in request: the session expired. Sign out; ProtectedRoute then sends the user to /auth.
+  setUnauthorizedHandler(() => {
+    markSessionExpired();
+    logout();
+  });
 
   function login(payload: LoginResponse): AuthState {
     // Fall back to cached profile/workspace info if the backend omits
