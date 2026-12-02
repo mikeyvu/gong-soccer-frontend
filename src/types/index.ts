@@ -133,7 +133,7 @@ export interface WithdrawResult {
   balance: number;
 }
 
-// GET /api/user/games/history
+// GET /api/user/games/history: a PageResponse of these, plus all-time totals (GameHistoryPage)
 export interface GameHistoryItem {
   gameId: number;
   startsAt: string;
@@ -206,4 +206,12 @@ export interface PageResponse<T> {
   size: number;
   totalElements: number;
   totalPages: number;
+}
+
+// GET /api/user/games/history?page=&size=
+export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
+  /** Games the caller played, across all pages (no seasons yet, so all-time). */
+  playedCount?: number;
+  /** Fees kept for those games. */
+  totalCharged?: number;
 }

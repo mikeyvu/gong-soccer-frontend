@@ -33,11 +33,19 @@ export default function GameHistoryPage() {
   const [error, setError] = useState(false);
   const [moreLoading, setMoreLoading] = useState(false);
   const [moreError, setMoreError] = useState(false);
+  const [totals, setTotals] = useState<{ played: number; charged: number } | null>(null);
 
   useEffect(() => {
     let off = false;
     getMyGameHistory(0)
-      .then((h) => { if (!off) { setItems(h.content); setTotalPages(h.totalPages); } })
+      .then((h) => {
+        if (off) return;
+        setItems(h.content);
+        setTotalPages(h.totalPages);
+        if (typeof h.playedCount === "number" && typeof h.totalCharged === "number") {
+          setTotals({ played: h.playedCount, charged: h.totalCharged });
+        }
+      })
       .catch(() => { if (!off) setError(true); });
     return () => { off = true; };
   }, []);
@@ -57,9 +65,10 @@ export default function GameHistoryPage() {
     }
   }
 
-  // Totals cover the games loaded so far: the API has no season summary yet.
-  const played = items?.filter((i) => i.outcome === "PLAYED") ?? [];
-  const spent = played.reduce((s, i) => s + i.charged, 0);
+  // All-time totals from the API; if they're missing, total the pages loaded so far.
+  const loadedPlayed = items?.filter((i) => i.outcome === "PLAYED") ?? [];
+  const playedCount = totals?.played ?? loadedPlayed.length;
+  const spent = totals?.charged ?? loadedPlayed.reduce((s, i) => s + i.charged, 0);
 
   return (
     <AppScreen>
@@ -71,10 +80,10 @@ export default function GameHistoryPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2.5">
-            <StatTile onPitch value={played.length} label="Games played" />
+            <StatTile onPitch value={playedCount} label="Games played" />
             <StatTile value={money(spent).replace(/\.00$/, "")} label="Spent on games" />
           </div>
-          <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">This season</h2>
+          <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">All games</h2>
           {items.length === 0 ? (
             <Card variant="dashed">No games yet. Games you sign up for show up here once they're played.</Card>
           ) : (

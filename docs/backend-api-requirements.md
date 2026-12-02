@@ -213,7 +213,7 @@ Response `200`:
 
 ## 6. Games (Built on backend branch `feature/games`, not merged yet)
 
-The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commit `308a25a`, tested end to end). Turn the switch on once that branch is merged and deployed.
+The frontend calls these only when it's built with `VITE_FEATURE_GAMES=true`. With the switch off, Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commits `308a25a` and `33a8975`, tested end to end; backend PR mikeyvu/gong-soccer-backend#7). Turn the switch on once that branch is merged and deployed.
 
 ### Rules (decided)
 
@@ -273,7 +273,7 @@ Game detail: the game plus these fields:
 | `POST /captain/games/{id}/cancel` | captain | `200` Game detail, `status: "CANCELLED"` | Cancel game |
 | `POST /games/{id}/register` | any member | `{ "status": "REGISTERED" \| "WAITLISTED", "position": null \| 3, "balance": 32.5 }` | Register / Join the wait list |
 | `POST /games/{id}/withdraw` | any member | `{ "status": "WITHDRAWN", "balance": 42.5 }` | Withdraw / Leave the wait list |
-| `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }], page, size, totalElements, totalPages }`, newest first. Default size 20, max 50 | Game history ("Show older games") |
+| `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }], page, size, totalElements, totalPages, "playedCount": 2, "totalCharged": 20.00 }`. `playedCount` and `totalCharged` are all-time totals across every page and feed the "Games played" / "Spent on games" tiles, newest first. Default size 20, max 50 | Game history ("Show older games") |
 
 A user with no team gets `403` on every games endpoint. `GET /games` with any other `status` gets `400`; history `size` outside 1–50 gets `400`. History leaves out games the caller only waited on.
 

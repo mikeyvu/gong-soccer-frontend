@@ -1,9 +1,8 @@
 import { isAxiosError } from "axios";
 import api from "../shared/services/api";
 import type {
-  PageResponse,
   GameDetail,
-  GameHistoryItem,
+  GameHistoryPage,
   GameInput,
   RegisterResult,
   TeamGame,
@@ -21,8 +20,8 @@ export const getGame = async (id: number | string): Promise<GameDetail> =>
   (await api.get<GameDetail>(`/games/${id}`)).data;
 
 /** The caller's past and cancelled games, newest first, paged like top-ups (zero-based page, size up to 50). */
-export const getMyGameHistory = async (page = 0, size = 20): Promise<PageResponse<GameHistoryItem>> =>
-  (await api.get<PageResponse<GameHistoryItem>>("/user/games/history", { params: { page, size } })).data;
+export const getMyGameHistory = async (page = 0, size = 20): Promise<GameHistoryPage> =>
+  (await api.get<GameHistoryPage>("/user/games/history", { params: { page, size } })).data;
 
 // Captain writes.
 export const createGame = async (input: GameInput): Promise<GameDetail> =>
