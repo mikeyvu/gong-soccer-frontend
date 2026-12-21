@@ -211,23 +211,28 @@ Response `200`:
 
 ---
 
-## 6. Games (Built on backend branch `feature/games`, not merged yet)
+## 6. Games (Exists; fee rules changing, task 3–5R)
 
-Games are on by default. Building with `VITE_FEATURE_GAMES=false` hides them: Games shows "coming soon" and no games requests are made. This is the final contract from the backend (`feature/games`, commits `308a25a` and `33a8975`, tested end to end; backend PR mikeyvu/gong-soccer-backend#7). Merge and deploy it together with the frontend games PR.
+Games are on by default. Building with `VITE_FEATURE_GAMES=false` hides them: Games shows "coming soon" and no games requests are made. The endpoints are on the backend's `main` (mikeyvu/gong-soccer-backend#7). The pending fee, the confirm step and everything marked **(new)** below were decided on 2026-12-21 and are not built yet.
 
 ### Rules (decided)
 
-- The fee comes off the player's balance when they **register**. It goes back on withdraw and when the game is cancelled.
-- **Fees and refunds don't touch the team fund.** The fund is the cash the club holds, so only approved top-ups add to it. `feesCollected` is worked out from the registrations.
+- Joining a game or its wait list needs `balance >= fee`. The full fee comes off the player's balance straight away and is **pending**.
+- Moving up from the wait list takes no new charge: the fee is already held.
+- Withdrawing, or leaving the wait list, before kick-off gives the whole fee back. (Later, not now: withdrawing locks 30 minutes before the game.)
+- **Cancelling** gives the whole fee back to every registered and wait-listed player and clears the wait list.
+- After the match the captain **confirms the players** once. That settles every pending fee:
+  - took part: the full fee is final;
+  - registered but did not show up: half the fee is kept and the other half goes back. If the fee has an odd cent, the kept half is the larger one ($12.55: $6.28 kept, $6.27 back);
+  - still on the wait list and did not play: the whole fee goes back;
+  - turned up without registering: the captain adds them and they pay the full fee. They need `balance >= fee`.
+- A game never takes a balance below zero.
+- Until the captain confirms, fees stay pending.
+- **Fees and refunds don't touch the team fund.** The fund is the cash the club holds: approved top-ups add to it, and only pitch fees and equipment take from it (phase 6).
 - Every fee and refund is recorded as a transaction (for transaction history, phase 6).
-- When a game is full, new sign-ups join the **wait list** and aren't charged.
-  - When a registered player withdraws, the first on the wait list moves up and is charged then.
-  - That charge can take their balance below zero.
-- Registering for a free spot needs `balance >= fee`.
-- **Cancelling** refunds every registered player from the team fund and clears the wait list.
-- The **fee can't change** once anyone has registered.
-- Lowering `maxPlayers` below `registeredCount` refunds the last-registered players and moves them to the top of the wait list, in their registration order.
-- Raising `maxPlayers` promotes players from the wait list and charges them, as a withdraw does.
+- The **fee can't change** once anyone is registered or on the wait list.
+- Lowering `maxPlayers` below `registeredCount` moves the last-registered players to the top of the wait list, in their registration order. Their fee stays pending.
+- Raising `maxPlayers` moves players up from the wait list, as a withdraw does.
 - Leaving the wait list sets `myStatus` back to `"NONE"`. `"WITHDRAWN"` means you were registered and withdrew; you can register again.
 - Cancelling clears the wait list, and those players' `myStatus` becomes `"NONE"`.
 - A game becomes `PLAYED` once `startsAt` has passed.
@@ -238,10 +243,13 @@ Games are on by default. Building with `VITE_FEATURE_GAMES=false` hides them: Ga
 Game (lists):
 ```json
 { "id": 51, "startsAt": "2026-12-05T16:00:00+11:00", "location": "Beaton Park, Gwynneville", "maxPlayers": 18, "fee": 10,
-  "status": "SCHEDULED", "registeredCount": 14, "waitlistCount": 0, "myStatus": "NONE", "myWaitlistPosition": null }
+  "status": "SCHEDULED", "registeredCount": 14, "waitlistCount": 0, "myStatus": "NONE", "myWaitlistPosition": null,
+  "myFeeStatus": "NONE", "confirmedAt": null }
 ```
 - `status`: `"SCHEDULED"`, `"CANCELLED"` or `"PLAYED"`.
 - `myStatus`: the caller's own place in the game. One of `"NONE"`, `"REGISTERED"`, `"WAITLISTED"` or `"WITHDRAWN"`.
+- `myFeeStatus` **(new)**: `"NONE"` (nothing held or paid), `"PENDING"` or `"FINAL"`.
+- `confirmedAt` **(new)**: when the captain confirmed the players, or `null`. A `PLAYED` game with `null` still needs confirming.
 - **Time zone:** game times follow the team, not the viewer.
   - Every team is in `Australia/Sydney` for now.
   - The backend returns `startsAt` and the other game timestamps with the team's offset, e.g. `"2026-12-26T16:00:00+11:00"`.
@@ -251,13 +259,14 @@ Game (lists):
 
 Game detail: the game plus these fields:
 ```json
-{ "players": [{ "userId": 2, "fullName": "Liam Nguyen", "email": "liam@email.com", "avatarUrl": null, "registeredAt": "…" }],
+{ "players": [{ "userId": 2, "fullName": "Liam Nguyen", "email": "liam@email.com", "avatarUrl": null, "registeredAt": "…", "attendance": null }],
   "waitlist": [{ "userId": 9, "fullName": "Kai Ito", "email": "kai@email.com", "avatarUrl": null, "position": 1, "joinedAt": "…" }],
   "feesCollected": 140 }
 ```
+- `attendance` **(new)**: `null` until the captain confirms, then `"PLAYED"` or `"NO_SHOW"`. After confirming, `players` also holds anyone the captain added, and `waitlist` is empty.
 - `players` is in registration order; `waitlist` is ordered by position.
 - `fullName` can be `null`. `email` is sent to captains only, so players see "Player" when there's no name.
-- `feesCollected` is for captains only: the fees currently held for registered players.
+- `feesCollected` is for captains only: the fees currently held or kept for `players`, without the wait list.
 - `avatarUrl` is a path relative to the backend (`/uploads/avatars/…`) or `null`.
 - Money comes back with 2 decimals (`10.00`).
 
@@ -267,15 +276,25 @@ Game detail: the game plus these fields:
 |---|---|---|---|
 | `GET /games?status=UPCOMING` | any member | `[Game]`, soonest first | Home next game and later games; Games tab |
 | `GET /games?status=CANCELLED` | any member | `[Game]` | Games tab, "Cancelled" section |
+| `GET /games?status=PLAYED` **(new)** | any member | `[Game]`, newest first, at most 50 | Captain: games to confirm |
 | `GET /games/{id}` | any member | Game detail; `404` if not in the caller's team | Game details, Player list, Edit form |
 | `POST /captain/games` | captain | `201` Game detail | Create game |
 | `PUT /captain/games/{id}` | captain | `200` Game detail | Edit game |
 | `POST /captain/games/{id}/cancel` | captain | `200` Game detail, `status: "CANCELLED"` | Cancel game |
+| `POST /captain/games/{id}/confirm` **(new)** | captain | `200` Game detail with `confirmedAt` set | Confirm players |
 | `POST /games/{id}/register` | any member | `{ "status": "REGISTERED" \| "WAITLISTED", "position": null \| 3, "balance": 32.5 }` | Register / Join the wait list |
 | `POST /games/{id}/withdraw` | any member | `{ "status": "WITHDRAWN", "balance": 42.5 }` | Withdraw / Leave the wait list |
-| `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "WITHDREW" \| "CANCELLED", "charged" }], page, size, totalElements, totalPages, "playedCount": 2, "totalCharged": 20.00 }`. `playedCount` and `totalCharged` are all-time totals across every page and feed the "Games played" / "Spent on games" tiles, newest first. Default size 20, max 50 | Game history ("Show older games") |
+| `GET /user/games/history?page=0&size=20` | any member | Paged like top-ups: `{ content: [{ "gameId", "startsAt", "location", "fee", "outcome": "PLAYED" \| "NO_SHOW" \| "WITHDREW" \| "CANCELLED", "charged", "feeStatus": "NONE" \| "PENDING" \| "FINAL" }], page, size, totalElements, totalPages, "playedCount": 2, "totalCharged": 20.00 }`. `playedCount` and `totalCharged` are all-time totals across every page and feed the "Games played" / "Spent on games" tiles, newest first. Default size 20, max 50 | Game history ("Show older games") |
 
 A user with no team gets `403` on every games endpoint. `GET /games` with any other `status` gets `400`; history `size` outside 1–50 gets `400`. History leaves out games the caller only waited on.
+
+History **(new)**: `NO_SHOW` and `feeStatus` are new. `charged` is what the player has paid and not had back. A played game the captain has not confirmed yet shows as `PLAYED` with `feeStatus: "PENDING"`. `playedCount` leaves out no-shows; `totalCharged` includes them.
+
+Confirm body **(new)**: `{ "playedUserIds": [2, 9, 14] }`, everyone who took part, whether they registered, were on the wait list or just turned up. An empty list means nobody played.
+- All or nothing: if any part fails, no money moves.
+- The list may be longer than `maxPlayers`.
+- `400` if the body or the list is missing, holds `null`, or holds someone who is not in the team. Repeated ids count once.
+- `409 INSUFFICIENT_BALANCE` if someone who turned up without registering can't cover the fee. The response also has `"userIds": [14]`, everyone it applies to.
 
 Create and edit body: `{ "startsAt": "2026-12-26T16:00:00+11:00", "location": "Wollongong Showground", "maxPlayers": 18, "fee": 12.5 }`. Return `400` if:
 - the body or a field is missing;
@@ -291,11 +310,13 @@ The `balance` in the register and withdraw responses is the caller's new balance
 
 | Reason | When | Message shown |
 |---|---|---|
-| `INSUFFICIENT_BALANCE` | Register for a free spot with `balance < fee` | "Your balance is too low for the $10.00 fee. Top up first." |
+| `INSUFFICIENT_BALANCE` | Register or join the wait list with `balance < fee`; confirm with an added player who can't cover it | "Your balance is too low for the $10.00 fee. Top up first." |
 | `ALREADY_REGISTERED` | Register while registered or waiting | "You're already signed up for this game." |
 | `NOT_REGISTERED` | Withdraw while not signed up | "You're not signed up for this game." |
 | `GAME_CLOSED` | Register, withdraw, edit or cancel a cancelled or played game | "This game is no longer open for sign-ups." / "…can't be edited." / "…already cancelled or played." |
-| `FEE_LOCKED` | Edit changes the fee while at least one player is registered (wait-listed players don't count; sending the same fee is fine) | "The fee can't change once players have registered." |
+| `FEE_LOCKED` | Edit changes the fee while anyone is registered or on the wait list (sending the same fee is fine) | "The fee can't change once players have registered." |
+| `GAME_NOT_PLAYED` **(new)** | Confirm a game that is cancelled or has not started | "You can confirm players once the game has started." |
+| `ALREADY_CONFIRMED` **(new)** | Confirm a game twice | "The players for this game are already confirmed." |
 
 ---
 
