@@ -79,6 +79,7 @@ Rules:
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
 | Main action | `Button` (default = volt) |
 | Back, Withdraw, Decline | `Button variant="outline"` |
+| Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
 | Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm |
 | Icon-only | `Button size="icon" variant="outline" aria-label=…` |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |

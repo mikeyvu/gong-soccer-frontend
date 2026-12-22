@@ -121,3 +121,21 @@ export function myBadgeStatus(status: MyGameStatus): ParticipantStatus | null {
 
 /** Name for player lists. Players don't get emails (captains only), so the last fallback is "Player". */
 export const playerName = (p: { fullName: string | null; email?: string }) => p.fullName || p.email || "Player";
+
+/**
+ * A no-show keeps half the fee and gets the other half back. An odd cent stays with the kept half
+ * ($12.55: $6.28 kept, $6.27 back), as the backend does.
+ */
+export function noShowSplit(fee: number): { kept: number; back: number } {
+  const cents = Math.round(fee * 100);
+  const kept = Math.ceil(cents / 2);
+  return { kept: kept / 100, back: (cents - kept) / 100 };
+}
+
+/** A played game whose players the captain still has to confirm. */
+export const needsConfirming = (g: Pick<TeamGame, "status" | "confirmedAt">) => g.status === "PLAYED" && !g.confirmedAt;
+
+/** The balance can't cover the fee. Unknown balance (still loading, or failed) never blocks. */
+export const cannotAfford = (balance: number | null | undefined, fee: number) => balance != null && balance < fee;
+
+export const LOW_BALANCE_REASON = "Your balance is not enough to register for this game";

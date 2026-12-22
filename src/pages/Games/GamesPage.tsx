@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { CalendarDays, Plus } from "lucide-react";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
 import { features } from "@/lib/features";
-import { getCancelledGames, getUpcomingGames } from "@/services/gameService";
+import { getCancelledGames, getPlayedGames, getUpcomingGames } from "@/services/gameService";
+import { needsConfirming } from "@/lib/games";
 import { AppScreen, Button, Card, ComingSoon, ScreenHeader, Skeleton } from "@/ui";
 import GameCard from "./components/GameCard";
 import type { TeamGame } from "@/types";
@@ -11,20 +12,37 @@ import type { TeamGame } from "@/types";
 function GamesList({ teamId }: { teamId: string }) {
   const [upcoming, setUpcoming] = useState<TeamGame[]>([]);
   const [cancelled, setCancelled] = useState<TeamGame[]>([]);
+  const [played, setPlayed] = useState<TeamGame[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let off = false;
-    Promise.all([getUpcomingGames(), getCancelledGames().catch(() => [] as TeamGame[])])
-      .then(([up, cx]) => { if (!off) { setUpcoming(up); setCancelled(cx); } })
+    Promise.all([
+      getUpcomingGames(),
+      getCancelledGames().catch(() => [] as TeamGame[]),
+      getPlayedGames().catch(() => [] as TeamGame[]),
+    ])
+      .then(([up, cx, pl]) => { if (!off) { setUpcoming(up); setCancelled(cx); setPlayed(pl); } })
       .catch(() => { if (!off) setError(true); })
       .finally(() => { if (!off) setLoading(false); });
     return () => { off = true; };
   }, []);
 
+  const toConfirm = played.filter(needsConfirming);
+  const recentPlayed = played.filter((g) => !needsConfirming(g)).slice(0, 5);
+
   return (
     <>
+      {!loading && toConfirm.length > 0 && (
+        <section aria-labelledby="to-confirm" className="flex flex-col gap-3.5">
+          <h2 id="to-confirm" className="m-0 text-[13px] font-medium text-muted-foreground">
+            Confirm who played · {toConfirm.length}
+          </h2>
+          <p className="m-0 -mt-2 text-sm text-muted-foreground">Players' fees stay pending until you confirm who took part.</p>
+          {toConfirm.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}/confirm`} />)}
+        </section>
+      )}
       <Button asChild className="w-full">
         <Link to={`/${teamId}/games/new`}>
           <Plus aria-hidden="true" />
@@ -48,6 +66,12 @@ function GamesList({ teamId }: { teamId: string }) {
         <>
           <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Cancelled</h2>
           {cancelled.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+        </>
+      )}
+      {!loading && recentPlayed.length > 0 && (
+        <>
+          <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Played</h2>
+          {recentPlayed.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
         </>
       )}
     </>
