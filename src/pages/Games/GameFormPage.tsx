@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { createGame, gameConflictReason, getGame, updateGame } from "@/services/gameService";
-import { fromStartsAt, money, todayLocal, toStartsAt } from "@/lib/games";
+import { fromStartsAt, todayLocal, toStartsAt } from "@/lib/games";
 import { AppScreen, Button, Card, Field, FormMessage, ScreenHeader, Skeleton } from "@/ui";
 import type { GameDetail } from "@/types";
 
@@ -53,7 +53,8 @@ export default function GameFormPage() {
     return () => { off = true; };
   }, [gameId]);
 
-  const feeLocked = Boolean(original && original.registeredCount > 0);
+  // The backend locks the fee once anyone is registered or on the wait list (both have a fee held).
+  const feeLocked = Boolean(original && (original.registeredCount > 0 || original.waitlistCount > 0));
   const closed = Boolean(original && original.status !== "SCHEDULED");
   const max = Number(form.maxPlayers);
   const overflow = original && Number.isInteger(max) && max >= 2 && max < original.registeredCount ? original.registeredCount - max : 0;
@@ -139,19 +140,19 @@ export default function GameFormPage() {
               value={form.fee}
               onChange={(e) => set("fee", e.target.value)}
               error={errors.fee}
-              hint={feeLocked ? "Locked once players have paid" : undefined}
+              hint={feeLocked ? "Locked once anyone has registered or joined the wait list" : undefined}
               disabled={feeLocked}
               required
             />
           </div>
           {overflow > 0 && original && (
             <p role="status" className="m-0 rounded-lg bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
-              {overflow} registered player{overflow === 1 ? "" : "s"} will move to the top of the wait list and get {money(original.fee)} back.
+              {overflow} registered player{overflow === 1 ? "" : "s"} will move to the top of the wait list. Their fee stays held.
             </p>
           )}
           {promoted > 0 && original && (
             <p role="status" className="m-0 rounded-lg bg-success-soft px-4 py-3 text-sm font-medium text-success">
-              {promoted} player{promoted === 1 ? "" : "s"} on the wait list will move up and pay {money(original.fee)}.
+              {promoted} player{promoted === 1 ? "" : "s"} on the wait list will move up. Their fee is already held, so nothing more is charged.
             </p>
           )}
           <p className="m-0 text-sm text-muted-foreground">

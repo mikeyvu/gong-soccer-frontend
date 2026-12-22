@@ -5,9 +5,13 @@ import { formatDayMonth, formatGameWhen, playerName } from "@/lib/games";
 import { resolveAssetUrl } from "@/lib/utils";
 import { getGame } from "@/services/gameService";
 import { AppScreen, Badge, Card, MemberAvatar, ScreenHeader, Skeleton } from "@/ui";
+import { AttendanceBadge } from "./components/GameBadges";
 import type { GameDetail } from "@/types";
 
-/** Player list for one game (mockup 12): confirmed players and the numbered wait list. */
+/**
+ * Player list for one game (mockup 12): confirmed players and the numbered wait list.
+ * Once the captain has confirmed who played, it shows each player's attendance instead.
+ */
 export default function GamePlayersPage() {
   const { teamId = "", gameId = "" } = useParams<{ teamId: string; gameId: string }>();
   const { auth } = useAuth();
@@ -35,6 +39,29 @@ export default function GamePlayersPage() {
         <Card variant="dashed"><p role="alert" className="m-0 text-destructive">Couldn't load the player list. Please try again.</p></Card>
       ) : !game ? (
         <Skeleton className="h-[320px] rounded-card" />
+      ) : game.confirmedAt ? (
+        <>
+          <h2 className="m-0 mt-1 flex items-center gap-2 text-[15px] font-semibold">
+            Attendance{" "}
+            <Badge variant="success">{game.players.filter((p) => p.attendance === "PLAYED").length} played</Badge>
+          </h2>
+          {game.players.length ? (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {game.players.map((p) => (
+                <li key={p.userId} className="flex min-w-0 items-center gap-3 rounded-tile border border-border bg-card px-3.5 py-2.5">
+                  <MemberAvatar name={playerName(p)} src={p.avatarUrl ? resolveAssetUrl(p.avatarUrl) : undefined} size="sm" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{playerName(p)}{you(p.userId)}</span>
+                  <AttendanceBadge attendance={p.attendance} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Card variant="dashed">Nobody played in this game.</Card>
+          )}
+          <p className="m-0 text-sm text-muted-foreground">
+            Confirmed on {formatDayMonth(game.confirmedAt)}. Players who didn't show up got half the fee back; anyone still on the wait list got all of it back.
+          </p>
+        </>
       ) : (
         <>
           <h2 className="m-0 mt-1 flex items-center gap-2 text-[15px] font-semibold">

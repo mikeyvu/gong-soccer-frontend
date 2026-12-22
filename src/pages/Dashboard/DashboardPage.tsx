@@ -80,7 +80,7 @@ export default function DashboardPage() {
       />
 
       {features.games && activeTeamId && (
-        <NextGameSection teamId={activeTeamId} isCaptain={isCaptain} onBalanceChange={setBalance} />
+        <NextGameSection teamId={activeTeamId} isCaptain={isCaptain} balance={balance} onBalanceChange={setBalance} />
       )}
     </AppScreen>
   );

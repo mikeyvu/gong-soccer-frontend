@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
-import { fillPercent, formatGameWhenLong, isFull, money, playerName, spotsLeft } from "@/lib/games";
+import { fillPercent, formatDayMonth, formatGameWhenLong, isFull, money, needsConfirming, playerName, spotsLeft } from "@/lib/games";
 import { resolveAssetUrl } from "@/lib/utils";
 import { getGame } from "@/services/gameService";
+import { getUserBalance } from "@/services/profileService";
 import { AppScreen, Button, Card, CardTitle, Display, FormMessage, IconTile, ListRow, MemberAvatar, Progress, ScreenHeader, Skeleton } from "@/ui";
 import CancelGameDialog from "./components/CancelGameDialog";
 import RegistrationPanel, { type RegistrationChange } from "./components/RegistrationPanel";
-import { MyStatusBadge } from "./components/GameBadges";
+import { FeePendingBadge, MyStatusBadge } from "./components/GameBadges";
 import type { GameDetail } from "@/types";
 
 function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
@@ -24,13 +26,26 @@ function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: strin
   );
 }
 
-/** Game details (mockup 11). Captains get Edit / Cancel; everyone gets their own registration. */
+/**
+ * Game details (mockup 11). Captains get Edit / Cancel, and Confirm players once the game is played;
+ * everyone gets their own registration and, after the match, what happened to their fee.
+ */
 export default function GameDetailsPage() {
   const { teamId = "", gameId = "" } = useParams<{ teamId: string; gameId: string }>();
   const { role, isCaptain } = useRole();
+  const { auth } = useAuth();
+  const location = useLocation();
   const [game, setGame] = useState<GameDetail | null>(null);
   const [error, setError] = useState(false);
-  const [notice, setNotice] = useState("");
+  // The confirm screen comes back here with what it did.
+  const [notice, setNotice] = useState(() => (location.state as { notice?: string } | null)?.notice ?? "");
+  const [balance, setBalance] = useState<number | null>(null);
+  const navigate = useNavigate();
+
+  // Show the confirm screen's message once: drop it from history so a reload doesn't repeat it.
+  useEffect(() => {
+    if ((location.state as { notice?: string } | null)?.notice) navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
 
   const load = useCallback(() => {
     return getGame(gameId)
@@ -40,8 +55,15 @@ export default function GameDetailsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    let off = false;
+    getUserBalance().then((b) => { if (!off) setBalance(b.balance); }).catch(() => { /* unknown balance never blocks Register */ });
+    return () => { off = true; };
+  }, []);
+
   function handleRegistration(change: RegistrationChange) {
     setNotice(change.message);
+    setBalance(change.balance);
     load();
   }
 
@@ -68,6 +90,10 @@ export default function GameDetailsPage() {
 
   const cancelled = game.status === "CANCELLED";
   const open = game.status === "SCHEDULED";
+  const played = game.status === "PLAYED";
+  const toConfirm = needsConfirming(game);
+  const myId = auth.user?.id;
+  const myAttendance = game.players.find((p) => myId != null && String(p.userId) === String(myId))?.attendance ?? null;
   const left = spotsLeft(game);
   const shown = game.players.slice(0, 3);
 
@@ -75,7 +101,7 @@ export default function GameDetailsPage() {
     <AppScreen>
       {header}
 
-      {cancelled && <FormMessage>This game was cancelled. Registered players got their {money(game.fee)} fee back.</FormMessage>}
+      {cancelled && <FormMessage>This game was cancelled. Registered and wait-listed players got their {money(game.fee)} fee back.</FormMessage>}
       {notice && <FormMessage tone="success">{notice}</FormMessage>}
 
       <Card className="gap-0 py-1">
@@ -117,16 +143,41 @@ export default function GameDetailsPage() {
           ) : undefined
         }
         title="Player list"
-        subtitle={`${game.registeredCount} confirmed${game.waitlistCount ? ` · ${game.waitlistCount} waiting` : ""}`}
+        subtitle={
+          game.confirmedAt
+            ? `${game.players.filter((p) => p.attendance === "PLAYED").length} played · confirmed ${formatDayMonth(game.confirmedAt)}`
+            : `${game.registeredCount} confirmed${game.waitlistCount ? ` · ${game.waitlistCount} waiting` : ""}`
+        }
       />
 
-      {!cancelled && (
+      {isCaptain && played && (
+        toConfirm ? (
+          <Card>
+            <CardTitle>Who played?</CardTitle>
+            <p className="m-0 text-sm text-muted-foreground">
+              Players' fees stay pending until you confirm who took part. You can do this once.
+            </p>
+            <Button asChild className="w-full">
+              <Link to={`/${teamId}/games/${game.id}/confirm`}>Confirm players</Link>
+            </Button>
+          </Card>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">
+            Players confirmed on {formatDayMonth(game.confirmedAt)}. Every fee for this game is settled.
+          </p>
+        )
+      )}
+
+      {!cancelled && (open || game.myFeeStatus !== "NONE") && (
         <Card>
           <div className="flex items-center justify-between gap-3">
             <CardTitle>You</CardTitle>
-            <MyStatusBadge game={game} />
+            <span className="flex flex-wrap items-center justify-end gap-1.5">
+              <FeePendingBadge game={game} />
+              <MyStatusBadge game={game} />
+            </span>
           </div>
-          <RegistrationPanel game={game} onChanged={handleRegistration} />
+          <RegistrationPanel game={game} onChanged={handleRegistration} balance={balance} myAttendance={myAttendance} />
         </Card>
       )}
 

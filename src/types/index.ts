@@ -71,8 +71,12 @@ export type ParticipantStatus = 'waitingList' | 'registered' | 'cancelled' | 'wi
 export type GameState = 'SCHEDULED' | 'CANCELLED' | 'PLAYED';
 /** The caller's own place in a game. Captains can register too. */
 export type MyGameStatus = 'NONE' | 'REGISTERED' | 'WAITLISTED' | 'WITHDRAWN';
+/** The caller's fee for a game: nothing held, held until the captain confirms who played, or settled. */
+export type FeeStatus = 'NONE' | 'PENDING' | 'FINAL';
+/** Set on each player once the captain confirms who played. */
+export type Attendance = 'PLAYED' | 'NO_SHOW';
 
-// One game in a list: GET /api/games?status=UPCOMING|CANCELLED
+// One game in a list: GET /api/games?status=UPCOMING|CANCELLED|PLAYED
 export interface TeamGame {
   id: number;
   startsAt: string;
@@ -84,6 +88,9 @@ export interface TeamGame {
   waitlistCount: number;
   myStatus: MyGameStatus;
   myWaitlistPosition: number | null;
+  myFeeStatus: FeeStatus;
+  /** When the captain confirmed the players. A PLAYED game with null still needs confirming. */
+  confirmedAt: string | null;
 }
 
 export interface GamePlayer {
@@ -92,6 +99,8 @@ export interface GamePlayer {
   email?: string;
   avatarUrl: string | null;
   registeredAt: string;
+  /** null until the captain confirms the players. */
+  attendance: Attendance | null;
 }
 
 export interface GameWaitlistEntry {
@@ -103,7 +112,7 @@ export interface GameWaitlistEntry {
   joinedAt: string;
 }
 
-// GET /api/games/{id}, and the captain create/edit/cancel responses
+// GET /api/games/{id}, and the captain create/edit/cancel/confirm responses
 export interface GameDetail extends TeamGame {
   players: GamePlayer[];
   waitlist: GameWaitlistEntry[];
@@ -117,6 +126,11 @@ export interface GameInput {
   location: string;
   maxPlayers: number;
   fee: number;
+}
+
+// POST /api/captain/games/{id}/confirm: everyone who took part (registered, wait-listed or turned up).
+export interface ConfirmPlayersInput {
+  playedUserIds: number[];
 }
 
 // POST /api/games/{id}/register
@@ -139,8 +153,11 @@ export interface GameHistoryItem {
   startsAt: string;
   location: string;
   fee: number;
-  outcome: 'PLAYED' | 'WITHDREW' | 'CANCELLED';
+  outcome: 'PLAYED' | 'NO_SHOW' | 'WITHDREW' | 'CANCELLED';
+  /** What the player has paid and not had back. */
   charged: number;
+  /** PENDING until the captain confirms who played. */
+  feeStatus: FeeStatus;
 }
 
 export interface FinanceBalance {
@@ -212,6 +229,6 @@ export interface PageResponse<T> {
 export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
   /** Games the caller played, across all pages (no seasons yet, so all-time). */
   playedCount?: number;
-  /** Fees kept for those games. */
+  /** Fees kept, no-shows included. */
   totalCharged?: number;
 }
