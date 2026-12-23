@@ -4,6 +4,7 @@ import { ArrowUpRight, ListOrdered } from "lucide-react";
 import { getTeamFundBalance } from "@/services/teamService";
 import { getPendingTopUps } from "@/services/topUpService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
+import ProfileMenu from "@/components/ProfileMenu";
 import { AppScreen, CardGrid, CountBadge, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamFundCard from "./components/TeamFundCard";
 import type { TeamFundBalance } from "@/types";
@@ -38,7 +39,7 @@ export default function FinancePage() {
 
   return (
     <AppScreen bottomNav={<CaptainBottomNav />}>
-      <ScreenHeader title="Finance" />
+      <ScreenHeader title="Finance" action={<ProfileMenu />} />
 
       <TeamFundCard
         amount={fund?.fundBalance ?? null}

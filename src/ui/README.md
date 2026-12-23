@@ -104,6 +104,7 @@ so pages don't set their own page width.
 | Cards side by side on wide screens | `CardGrid` |
 | List rows in two columns on wide screens | `Card className="gap-0 py-0"` + `RowGrid` |
 | Title with back button | `ScreenHeader backTo=…` |
+| Profile button, tab roots only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
 | Main action | `Button` (default = volt) |
 | Back, Withdraw, Decline | `Button variant="outline"` |

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CalendarDays, Plus } from "lucide-react";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
+import ProfileMenu from "@/components/ProfileMenu";
 import { features } from "@/lib/features";
 import { getCancelledGames, getPlayedGames, getUpcomingGames } from "@/services/gameService";
 import { needsConfirming } from "@/lib/games";
@@ -91,7 +92,7 @@ export default function GamesPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
   return (
     <AppScreen bottomNav={<CaptainBottomNav />}>
-      <ScreenHeader title="Games" />
+      <ScreenHeader title="Games" action={<ProfileMenu />} />
       {features.games ? (
         <GamesList teamId={teamId} />
       ) : (
