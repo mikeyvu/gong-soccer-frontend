@@ -87,7 +87,14 @@ export default function GamePlayersPage() {
             <ol className="m-0 flex list-none flex-col gap-2 p-0">
               {game.waitlist.map((w) => (
                 <li key={w.userId} className="flex items-center gap-3 rounded-tile border border-border bg-card px-3.5 py-2.5">
-                  <span className="w-5 text-center font-display text-xl font-bold" aria-label={`Number ${w.position}`}>{w.position}</span>
+                  <span
+                    className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-warning-soft px-1.5 text-xs font-semibold tabular-nums text-warning"
+                    role="img"
+                    aria-label={`Number ${w.position}`}
+                  >
+                    {w.position}
+                  </span>
+                  <MemberAvatar name={playerName(w)} src={w.avatarUrl ? resolveAssetUrl(w.avatarUrl) : undefined} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{playerName(w)}{you(w.userId)}</span>
                   {formatDayMonth(w.joinedAt) && (
                     <span className="shrink-0 text-[13px] text-muted-foreground">Joined {formatDayMonth(w.joinedAt)}</span>
