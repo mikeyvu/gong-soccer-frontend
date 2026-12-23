@@ -42,11 +42,20 @@ export interface ActiveWorkspaceState {
 
 export interface UserProfile {
   id: string;
-  fullName: string;
+  /** null: no name on the account. Missing: signed in before login sent it (AuthContext then asks once). */
+  fullName?: string | null;
   email: string;
   phone?: string;
   dateOfBirth?: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
+}
+
+// GET /api/user/profile
+export interface UserProfileSummary {
+  id: number;
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
 }
 
 export interface AuthState {
@@ -91,6 +100,8 @@ export interface TeamGame {
   myFeeStatus: FeeStatus;
   /** When the captain confirmed the players. A PLAYED game with null still needs confirming. */
   confirmedAt: string | null;
+  /** How many people played. null until the captain confirms; missing on older backends. */
+  playedCount?: number | null;
 }
 
 export interface GamePlayer {
@@ -158,6 +169,8 @@ export interface GameHistoryItem {
   charged: number;
   /** PENDING until the captain confirms who played. */
   feeStatus: FeeStatus;
+  /** How many people played this game. null until the captain confirms; missing on older backends. */
+  playedCount?: number | null;
 }
 
 export interface FinanceBalance {
@@ -225,7 +238,7 @@ export interface PageResponse<T> {
   totalPages: number;
 }
 
-// GET /api/user/games/history?page=&size=
+// GET /api/user/games/history?outcome=&page=&size=
 export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
   /** Games the caller played, across all pages (no seasons yet, so all-time). */
   playedCount?: number;
