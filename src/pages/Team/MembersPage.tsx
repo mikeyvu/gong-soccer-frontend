@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getTeamPlayers } from "@/services/teamService";
-import { AppScreen, Card, Field, RowGrid, ScreenHeader, Skeleton } from "@/ui";
+import { AppScreen, Card, Field, ScreenHeader, Skeleton } from "@/ui";
 import MemberRow from "./components/MemberRow";
 import type { TeamPlayer } from "@/types";
 
@@ -57,24 +57,13 @@ export default function MembersPage() {
             <Card variant="dashed">No members match "{query.trim()}".</Card>
           ) : (
             <Card className="gap-0 py-0">
-              <div className="grid grid-cols-1 text-[13px] text-muted-foreground md:grid-cols-2 md:gap-x-8">
-                <div className="flex justify-between border-b border-muted py-2.5">
-                  <span>Name</span>
-                  <span>Balance</span>
-                </div>
-                {/* The same headings again over the second column */}
-                {shown.length > 1 && (
-                  <div aria-hidden="true" className="hidden justify-between border-b border-muted py-2.5 md:flex">
-                    <span>Name</span>
-                    <span>Balance</span>
-                  </div>
-                )}
+              <div className="flex justify-between border-b border-muted py-2.5 text-[13px] text-muted-foreground">
+                <span>Name</span>
+                <span>Balance</span>
               </div>
-              <RowGrid>
-                {shown.map((player) => (
-                  <MemberRow key={player.userId} player={player} />
-                ))}
-              </RowGrid>
+              {shown.map((player) => (
+                <MemberRow key={player.userId} player={player} />
+              ))}
             </Card>
           )}
         </>

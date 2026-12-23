@@ -13,7 +13,7 @@ function CreatedView({ created, membership }: { created: CreateTeamResponse; mem
   const navigate = useNavigate();
   const { team } = created;
   return (
-    <AppScreen width="narrow" className="px-6 pt-8 md:pt-16">
+    <AppScreen className="px-6 pt-8">
       <span className="flex size-16 items-center justify-center rounded-full bg-primary text-pitch">
         <Check aria-hidden="true" className="size-8" strokeWidth={2.6} />
       </span>

@@ -50,7 +50,7 @@ function PersonRow({
     <li>
       <label
         className={cn(
-          "flex h-full min-h-[56px] items-center gap-3 rounded-tile border bg-card px-3.5 py-2.5",
+          "flex min-h-[56px] items-center gap-3 rounded-tile border bg-card px-3.5 py-2.5",
           flagged ? "border-destructive" : "border-border",
           blocked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"
         )}
@@ -162,7 +162,7 @@ export default function ConfirmPlayersPage() {
               ? "This game was cancelled, so there's nobody to confirm."
               : "You can confirm players once the game has started."}
         </Card>
-        <Button asChild variant="outline" className="w-full md:w-auto md:self-start">
+        <Button asChild variant="outline" className="w-full">
           <Link to={game.confirmedAt ? `${backTo}/players` : backTo}>{game.confirmedAt ? "See who played" : "Back to game details"}</Link>
         </Button>
       </AppScreen>
@@ -293,7 +293,7 @@ export default function ConfirmPlayersPage() {
       <section aria-labelledby="registered" className="flex flex-col gap-2">
         <h2 id="registered" className="m-0 mt-1 text-[15px] font-semibold">Registered · {game.players.length}</h2>
         {game.players.length ? (
-          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {game.players.map((p) => (
               <PersonRow
                 key={p.userId}
@@ -316,7 +316,7 @@ export default function ConfirmPlayersPage() {
       {game.waitlist.length > 0 && (
         <section aria-labelledby="waitlist" className="flex flex-col gap-2">
           <h2 id="waitlist" className="m-0 mt-1 text-[15px] font-semibold">Wait list · {game.waitlist.length}</h2>
-          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {game.waitlist.map((w) => (
               <PersonRow
                 key={w.userId}
@@ -343,12 +343,12 @@ export default function ConfirmPlayersPage() {
         ) : others.length === 0 ? (
           <Card variant="dashed">Everyone in the team is already listed above.</Card>
         ) : !showOthers && added === 0 ? (
-          <Button variant="outline" className="w-full md:w-auto md:self-start" onClick={() => setShowOthers(true)}>
+          <Button variant="outline" className="w-full" onClick={() => setShowOthers(true)}>
             <UserPlus aria-hidden="true" />
             Add team members who played
           </Button>
         ) : (
-          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {others.map((m) => {
               const short = !free && m.balance < game.fee;
               const isTicked = ticked.has(m.userId);

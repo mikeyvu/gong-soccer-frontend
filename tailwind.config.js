@@ -55,9 +55,7 @@ export default {
         card: "18px", // card padding
       },
       maxWidth: {
-        app: "480px", // phones, forms, dialogs
-        "app-md": "720px", // wide screens from md
-        "app-lg": "1040px", // wide screens from lg
+        app: "480px",
       },
     },
   },

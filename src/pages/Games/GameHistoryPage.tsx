@@ -4,7 +4,7 @@ import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
 import { dateTile, money } from "@/lib/games";
 import { getMyGameHistory } from "@/services/gameService";
-import { AppScreen, Badge, Button, Card, RowGrid, ScreenHeader, Skeleton, StatTile } from "@/ui";
+import { AppScreen, Badge, Button, Card, ScreenHeader, Skeleton, StatTile } from "@/ui";
 import type { GameHistoryItem } from "@/types";
 
 const OUTCOME: Record<GameHistoryItem["outcome"], { label: string; variant: "success" | "neutral" | "destructive" }> = {
@@ -89,7 +89,7 @@ export default function GameHistoryPage() {
             <Card variant="dashed">No games yet. Games you sign up for show up here once they're played.</Card>
           ) : (
             <Card className="gap-0 py-1">
-              <RowGrid as="ul">
+              <ul className="m-0 list-none p-0">
                 {items.map((i) => (
                   <li key={i.gameId} className="flex items-center gap-3.5 border-b border-muted py-3 last:border-b-0">
                     <DateTile iso={i.startsAt} />
@@ -106,11 +106,11 @@ export default function GameHistoryPage() {
                     </span>
                   </li>
                 ))}
-              </RowGrid>
+              </ul>
             </Card>
           )}
           {page + 1 < totalPages && (
-            <Button variant="outline" className="w-full md:w-auto md:self-center" disabled={moreLoading} onClick={loadMore}>
+            <Button variant="outline" className="w-full" disabled={moreLoading} onClick={loadMore}>
               {moreLoading ? "Loading…" : "Show older games"}
             </Button>
           )}
