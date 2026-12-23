@@ -4,27 +4,16 @@ import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
-import { fillPercent, formatDayMonth, formatGameWhenLong, isFull, money, needsConfirming, playerName, spotsLeft } from "@/lib/games";
+import { attendanceText, countAttendance, fillPercent, formatDayMonth, formatGameWhenLong, isFull, money, needsConfirming, playerName, spotsLeft } from "@/lib/games";
 import { resolveAssetUrl } from "@/lib/utils";
 import { getGame } from "@/services/gameService";
 import { getUserBalance } from "@/services/profileService";
-import { AppScreen, Button, Card, CardTitle, Display, FormMessage, IconTile, ListRow, MemberAvatar, Progress, ScreenHeader, Skeleton } from "@/ui";
+import { AppScreen, Button, Card, CardTitle, Display, FormMessage, ListRow, MemberAvatar, Progress, ScreenHeader, Skeleton } from "@/ui";
 import CancelGameDialog from "./components/CancelGameDialog";
+import DetailRow from "./components/DetailRow";
 import RegistrationPanel, { type RegistrationChange } from "./components/RegistrationPanel";
-import { FeePendingBadge, MyStatusBadge } from "./components/GameBadges";
+import { AttendanceBadge, FeePendingBadge, MyStatusBadge } from "./components/GameBadges";
 import type { GameDetail } from "@/types";
-
-function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3.5 border-b border-muted py-3.5 last:border-b-0">
-      <IconTile>{icon}</IconTile>
-      <div className="min-w-0">
-        <p className="m-0 text-[13px] text-muted-foreground">{label}</p>
-        <p className="m-0 mt-0.5 font-semibold">{value}</p>
-      </div>
-    </div>
-  );
-}
 
 /**
  * Game details (mockup 11). Captains get Edit / Cancel, and Confirm players once the game is played;
@@ -95,6 +84,7 @@ export default function GameDetailsPage() {
   const myId = auth.user?.id;
   const myAttendance = game.players.find((p) => myId != null && String(p.userId) === String(myId))?.attendance ?? null;
   const left = spotsLeft(game);
+  const turnout = countAttendance(game.players);
   const shown = game.players.slice(0, 3);
 
   return (
@@ -114,17 +104,27 @@ export default function GameDetailsPage() {
         />
       </Card>
 
-      <Card variant="pitch" className="gap-0">
-        <p className="m-0 text-[13px] text-pitch-muted">Registered</p>
-        <p className="m-0 mt-1 flex items-baseline gap-2">
-          <Display as="span" size="lg">{game.registeredCount}</Display>
-          <Display as="span" size="xs" className="text-pitch-muted">/ {game.maxPlayers}</Display>
-        </p>
-        <Progress tone="onPitch" value={fillPercent(game)} className="mt-3 h-2" aria-label="Registered" />
-        <p className="m-0 mt-2.5 text-[13px] text-pitch-muted">
-          {isFull(game) ? "Full" : `${left} spot${left === 1 ? "" : "s"} left`} · {game.waitlistCount ? `${game.waitlistCount} waiting` : "nobody waiting"}
-        </p>
-      </Card>
+      {game.confirmedAt ? (
+        <Card variant="pitch" className="gap-0">
+          <p className="m-0 text-[13px] text-pitch-muted">Played</p>
+          <Display as="p" size="lg" className="mt-1">{turnout.played}</Display>
+          <p className="m-0 mt-2.5 text-[13px] text-pitch-muted">
+            {turnout.noShows ? `${turnout.noShows} didn't show up` : turnout.played ? "Everyone showed up" : "Nobody played"}
+          </p>
+        </Card>
+      ) : (
+        <Card variant="pitch" className="gap-0">
+          <p className="m-0 text-[13px] text-pitch-muted">Registered</p>
+          <p className="m-0 mt-1 flex items-baseline gap-2">
+            <Display as="span" size="lg">{game.registeredCount}</Display>
+            <Display as="span" size="xs" className="text-pitch-muted">/ {game.maxPlayers}</Display>
+          </p>
+          <Progress tone="onPitch" value={fillPercent(game)} className="mt-3 h-2" aria-label="Registered" />
+          <p className="m-0 mt-2.5 text-[13px] text-pitch-muted">
+            {isFull(game) ? "Full" : `${left} spot${left === 1 ? "" : "s"} left`} · {game.waitlistCount ? `${game.waitlistCount} waiting` : "nobody waiting"}
+          </p>
+        </Card>
+      )}
 
       <ListRow
         to={`/${teamId}/games/${game.id}/players`}
@@ -145,7 +145,7 @@ export default function GameDetailsPage() {
         title="Player list"
         subtitle={
           game.confirmedAt
-            ? `${game.players.filter((p) => p.attendance === "PLAYED").length} played · confirmed ${formatDayMonth(game.confirmedAt)}`
+            ? `${attendanceText(turnout.played, turnout.noShows)} · confirmed ${formatDayMonth(game.confirmedAt)}`
             : `${game.registeredCount} confirmed${game.waitlistCount ? ` · ${game.waitlistCount} waiting` : ""}`
         }
       />
@@ -174,7 +174,7 @@ export default function GameDetailsPage() {
             <CardTitle>You</CardTitle>
             <span className="flex flex-wrap items-center justify-end gap-1.5">
               <FeePendingBadge game={game} />
-              <MyStatusBadge game={game} />
+              {myAttendance ? <AttendanceBadge attendance={myAttendance} /> : <MyStatusBadge game={game} />}
             </span>
           </div>
           <RegistrationPanel game={game} onChanged={handleRegistration} balance={balance} myAttendance={myAttendance} />

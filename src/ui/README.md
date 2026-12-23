@@ -83,6 +83,8 @@ Rules:
 | Back, Withdraw, Decline | `Button variant="outline"` |
 | Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
 | Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm: everything above the buttons in `AlertDialogBody`, which scrolls when it doesn't fit |
+| Details over a list, nothing to confirm | `DetailsDialog`: closes with its button, Escape or a tap outside, and focus goes back to its trigger. Details in `DetailsDialogBody`, which scrolls |
+| Long list in parts | `ExpandableSection title count` |
 | Icon-only | `Button size="icon" variant="outline" aria-label=…` |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |
 | Key number | `Card variant="pitch"` + `Display size="lg"` |
