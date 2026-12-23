@@ -1,4 +1,4 @@
-import type { MyGameStatus, ParticipantStatus, TeamGame } from "@/types";
+import type { Attendance, FeeStatus, GamePlayer, MyGameStatus, ParticipantStatus, TeamGame } from "@/types";
 import { formatCurrency } from "./formatters";
 
 export const money = (n: number) => formatCurrency(n, "USD");
@@ -134,6 +134,41 @@ export function noShowSplit(fee: number): { kept: number; back: number } {
 
 /** A played game whose players the captain still has to confirm. */
 export const needsConfirming = (g: Pick<TeamGame, "status" | "confirmedAt">) => g.status === "PLAYED" && !g.confirmedAt;
+
+/** "2 played · 1 no show"; the no-shows are left out when there are none. */
+export const attendanceText = (played: number, noShows: number) =>
+  `${played} played${noShows > 0 ? ` · ${noShows} no show${noShows === 1 ? "" : "s"}` : ""}`;
+
+/** How many played and how many didn't show up, from a confirmed game's players. */
+export function countAttendance(players: Pick<GamePlayer, "attendance">[]): { played: number; noShows: number } {
+  return {
+    played: players.filter((p) => p.attendance === "PLAYED").length,
+    noShows: players.filter((p) => p.attendance === "NO_SHOW").length,
+  };
+}
+
+/**
+ * One line on who's in a game: "14 of 18 registered", or who played once the captain has confirmed.
+ * After confirming, registeredCount covers everyone on the list: added players and no-shows too.
+ */
+export function turnoutText(g: Pick<TeamGame, "confirmedAt" | "playedCount" | "registeredCount" | "maxPlayers">): string {
+  if (!g.confirmedAt) return `${g.registeredCount} of ${g.maxPlayers} registered`;
+  return g.playedCount == null ? "Players confirmed" : attendanceText(g.playedCount, g.registeredCount - g.playedCount);
+}
+
+/** What happened to the caller's fee for a played game, or null when they paid nothing for it. */
+export function playedFeeNote(fee: number, feeStatus: FeeStatus, attendance: Attendance | null | undefined): string | null {
+  if (feeStatus === "PENDING") {
+    return `Your ${money(fee)} fee is pending until the captain confirms who played. You keep paying the full fee if you played; if you didn't show up, half comes back.`;
+  }
+  if (feeStatus !== "FINAL") return null;
+  if (attendance === "NO_SHOW") {
+    const { kept, back } = noShowSplit(fee);
+    return `You were marked as not showing up. ${money(kept)} of the fee was kept and ${money(back)} went back to your balance.`;
+  }
+  if (attendance === "PLAYED") return `You played. Your ${money(fee)} fee is final.`;
+  return "Your fee for this game is settled.";
+}
 
 /** The balance can't cover the fee. Unknown balance (still loading, or failed) never blocks. */
 export const cannotAfford = (balance: number | null | undefined, fee: number) => balance != null && balance < fee;
