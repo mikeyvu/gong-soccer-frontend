@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { attendanceText, countAttendance, formatGameWhenLong, money, playedFeeNote, playerName } from "@/lib/games";
-import { resolveAssetUrl } from "@/lib/utils";
+import { cn, resolveAssetUrl } from "@/lib/utils";
 import { getGame } from "@/services/gameService";
 import {
   Button,
@@ -71,21 +71,24 @@ function GameContent({ gameId, mine }: { gameId: number; mine?: MyResult }) {
 
   return (
     <>
-      <DetailRow icon={<Wallet />} label="Fee each" value={money(game.fee)} />
-      <section aria-labelledby={`joined-${gameId}`} className="flex flex-col gap-2">
-        <h3 id={`joined-${gameId}`} className="m-0 text-[15px] font-semibold">Who joined</h3>
-        <p className="m-0 text-sm text-muted-foreground">
+      <div className="-mt-3 shrink-0 border-t border-muted">
+        <DetailRow compact icon={<Wallet />} label="Fee each" value={money(game.fee)} />
+      </div>
+      {/* The only part that shrinks and scrolls. The minimum keeps two rows in view on very short screens. */}
+      <section aria-labelledby={`joined-${gameId}`} className={cn("flex flex-col gap-1", game.players.length > 2 && "min-h-[150px]")}>
+        <h3 id={`joined-${gameId}`} className="m-0 shrink-0 text-[15px] font-semibold">Who joined</h3>
+        <p className="m-0 shrink-0 text-sm text-muted-foreground">
           {game.confirmedAt
             ? attendanceText(turnout.played, turnout.noShows)
             : `${game.registeredCount} registered · the captain hasn't confirmed who played yet`}
         </p>
         {game.players.length > 0 && (
-          // Scrolls by itself after about five players, so the fee and the caller's result stay in view.
-          // The cut-off sixth row shows there's more; tabIndex lets the keyboard scroll it.
+          // About five players at most, fewer on a short screen, so the rest of the pop-up never moves.
+          // tabIndex lets the keyboard scroll it.
           <ul
             tabIndex={0}
             aria-labelledby={`joined-${gameId}`}
-            className="m-0 flex max-h-[280px] list-none flex-col overflow-y-auto rounded-tile p-0 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="m-0 flex max-h-[280px] min-h-0 list-none flex-col overflow-y-auto rounded-tile p-0 pr-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {game.players.map((p) => (
               <li key={p.userId} className="flex min-w-0 shrink-0 items-center gap-3 border-b border-muted py-2.5 last:border-b-0">
@@ -97,7 +100,7 @@ function GameContent({ gameId, mine }: { gameId: number; mine?: MyResult }) {
           </ul>
         )}
       </section>
-      {feeNote && <p className="m-0 rounded-tile bg-background px-3.5 py-3 text-sm">{feeNote}</p>}
+      {feeNote && <p className="m-0 shrink-0 rounded-tile bg-background px-3.5 py-3 text-sm">{feeNote}</p>}
     </>
   );
 }
@@ -119,10 +122,10 @@ export default function HistoryGameDialog({
     <DetailsDialogContent>
       <DetailsDialogTitle>Game details</DetailsDialogTitle>
       <DetailsDialogDescription className="sr-only">When and where the game was, and who joined.</DetailsDialogDescription>
-      <DetailsDialogBody>
-        <div>
-          <DetailRow icon={<CalendarDays />} label="Date and time" value={formatGameWhenLong(startsAt)} />
-          <DetailRow icon={<MapPin />} label="Location" value={location} />
+      <DetailsDialogBody className="gap-3">
+        <div className="shrink-0">
+          <DetailRow compact icon={<CalendarDays />} label="Date and time" value={formatGameWhenLong(startsAt)} />
+          <DetailRow compact icon={<MapPin />} label="Location" value={location} />
         </div>
         <GameContent gameId={gameId} mine={mine} />
       </DetailsDialogBody>
