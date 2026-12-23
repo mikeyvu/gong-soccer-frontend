@@ -106,7 +106,7 @@ export default function GameFormPage() {
   }
 
   return (
-    <AppScreen>
+    <AppScreen width="narrow">
       <ScreenHeader title={editing ? "Edit game" : "New game"} backTo={backTo} backLabel={editing ? "Back to game details" : "Back to games"} />
       {loading ? (
         <Skeleton className="h-[360px] rounded-card" />
@@ -116,7 +116,7 @@ export default function GameFormPage() {
         <Card variant="dashed">This game is cancelled or already played, so it can't be edited.</Card>
       ) : (
         <form noValidate onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 min-[360px]:gap-3">
             <Field label="Date" name="date" type="date" min={todayLocal()} value={form.date} onChange={(e) => set("date", e.target.value)} error={errors.date} required />
             <Field label="Kick-off" name="time" type="time" value={form.time} onChange={(e) => set("time", e.target.value)} error={errors.time} required />
           </div>

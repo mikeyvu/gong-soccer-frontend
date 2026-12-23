@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -46,17 +47,19 @@ export default function CancelGameDialog({ game, onCancelled }: { game: GameDeta
         <Button variant="destructive" className="w-full">Cancel game</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Cancel this game?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {formatGameWhen(game.startsAt)} at {game.location}.{" "}
-            {n > 0
-              ? `${n} player${n === 1 ? "" : "s"} get their ${money(game.fee)} fee back on their balance.`
-              : "Nobody has signed up yet."}{" "}
-            This can't be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {error && <FormMessage>{error}</FormMessage>}
+        <AlertDialogBody>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this game?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {formatGameWhen(game.startsAt)} at {game.location}.{" "}
+              {n > 0
+                ? `${n} player${n === 1 ? "" : "s"} get their ${money(game.fee)} fee back on their balance.`
+                : "Nobody has signed up yet."}{" "}
+              This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && <FormMessage>{error}</FormMessage>}
+        </AlertDialogBody>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Keep game</AlertDialogCancel>
           {/* A plain Button, not AlertDialogAction, so the dialog stays open while the request runs. */}

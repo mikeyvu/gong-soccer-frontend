@@ -133,7 +133,7 @@ export default function RegistrationPanel({
       ? `The game is full. Joining the wait list holds ${fee} from your balance as pending, and you get it all back if you don't get a spot.`
       : `Registering holds ${fee} from your balance as pending until the captain confirms who played.`;
     button = cannotAfford(balance, game.fee) ? (
-      <UnavailableButton reason={LOW_BALANCE_REASON}>{label}</UnavailableButton>
+      <UnavailableButton reason={LOW_BALANCE_REASON} align={compact ? "end" : "center"}>{label}</UnavailableButton>
     ) : (
       <Button className="w-full" disabled={busy} onClick={() => run("register")}>
         {busy ? "Signing up…" : label}

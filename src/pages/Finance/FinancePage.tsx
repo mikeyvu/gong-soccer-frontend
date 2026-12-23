@@ -4,7 +4,8 @@ import { ArrowUpRight, ListOrdered } from "lucide-react";
 import { getTeamFundBalance } from "@/services/teamService";
 import { getPendingTopUps } from "@/services/topUpService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
-import { AppScreen, CountBadge, IconTile, ListRow, ScreenHeader } from "@/ui";
+import ProfileMenu from "@/components/ProfileMenu";
+import { AppScreen, CardGrid, CountBadge, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamFundCard from "./components/TeamFundCard";
 import type { TeamFundBalance } from "@/types";
 
@@ -38,7 +39,7 @@ export default function FinancePage() {
 
   return (
     <AppScreen bottomNav={<CaptainBottomNav />}>
-      <ScreenHeader title="Finance" />
+      <ScreenHeader title="Finance" action={<ProfileMenu />} />
 
       <TeamFundCard
         amount={fund?.fundBalance ?? null}
@@ -48,30 +49,32 @@ export default function FinancePage() {
         error={fundError}
       />
 
-      <ListRow
-        to={`/${teamId}/finance/top-ups`}
-        leading={
-          <IconTile>
-            <ArrowUpRight />
-          </IconTile>
-        }
-        title="Top-up requests"
-        subtitle="Check the bank, then approve"
-        trailing={
-          pendingCount ? <CountBadge count={pendingCount} label={`${pendingCount} waiting`} /> : undefined
-        }
-      />
+      <CardGrid>
+        <ListRow
+          to={`/${teamId}/finance/top-ups`}
+          leading={
+            <IconTile>
+              <ArrowUpRight />
+            </IconTile>
+          }
+          title="Top-up requests"
+          subtitle="Check the bank, then approve"
+          trailing={
+            pendingCount ? <CountBadge count={pendingCount} label={`${pendingCount} waiting`} /> : undefined
+          }
+        />
 
-      <ListRow
-        to={`/${teamId}/finance/transactions`}
-        leading={
-          <IconTile>
-            <ListOrdered />
-          </IconTile>
-        }
-        title="Transaction history"
-        subtitle="Coming soon"
-      />
+        <ListRow
+          to={`/${teamId}/finance/transactions`}
+          leading={
+            <IconTile>
+              <ListOrdered />
+            </IconTile>
+          }
+          title="Transaction history"
+          subtitle="Coming soon"
+        />
+      </CardGrid>
     </AppScreen>
   );
 }

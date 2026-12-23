@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CalendarDays, Plus } from "lucide-react";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
+import ProfileMenu from "@/components/ProfileMenu";
 import { features } from "@/lib/features";
 import { getCancelledGames, getPlayedGames, getUpcomingGames } from "@/services/gameService";
 import { needsConfirming } from "@/lib/games";
-import { AppScreen, Button, Card, ComingSoon, ScreenHeader, Skeleton } from "@/ui";
+import { AppScreen, Button, Card, CardGrid, ComingSoon, ScreenHeader, Skeleton } from "@/ui";
 import GameCard from "./components/GameCard";
 import type { TeamGame } from "@/types";
 
@@ -40,10 +41,12 @@ function GamesList({ teamId }: { teamId: string }) {
             Confirm who played · {toConfirm.length}
           </h2>
           <p className="m-0 -mt-2 text-sm text-muted-foreground">Players' fees stay pending until you confirm who took part.</p>
-          {toConfirm.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}/confirm`} />)}
+          <CardGrid className="xl:grid-cols-3">
+            {toConfirm.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}/confirm`} />)}
+          </CardGrid>
         </section>
       )}
-      <Button asChild className="w-full">
+      <Button asChild className="w-full md:w-auto md:self-start">
         <Link to={`/${teamId}/games/new`}>
           <Plus aria-hidden="true" />
           Create game
@@ -51,27 +54,33 @@ function GamesList({ teamId }: { teamId: string }) {
       </Button>
       <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Upcoming</h2>
       {loading ? (
-        <>
+        <CardGrid className="xl:grid-cols-3">
           <Skeleton className="h-[112px] rounded-card" />
           <Skeleton className="h-[112px] rounded-card" />
-        </>
+        </CardGrid>
       ) : error ? (
         <Card variant="dashed"><p role="alert" className="m-0 text-destructive">Couldn't load games. Please try again.</p></Card>
       ) : upcoming.length === 0 ? (
         <Card variant="dashed">No games yet. Create one and players can register.</Card>
       ) : (
-        upcoming.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)
+        <CardGrid className="xl:grid-cols-3">
+          {upcoming.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+        </CardGrid>
       )}
       {!loading && cancelled.length > 0 && (
         <>
           <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Cancelled</h2>
-          {cancelled.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+          <CardGrid className="xl:grid-cols-3">
+            {cancelled.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+          </CardGrid>
         </>
       )}
       {!loading && recentPlayed.length > 0 && (
         <>
           <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Played</h2>
-          {recentPlayed.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+          <CardGrid className="xl:grid-cols-3">
+            {recentPlayed.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
+          </CardGrid>
         </>
       )}
     </>
@@ -83,7 +92,7 @@ export default function GamesPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
   return (
     <AppScreen bottomNav={<CaptainBottomNav />}>
-      <ScreenHeader title="Games" />
+      <ScreenHeader title="Games" action={<ProfileMenu />} />
       {features.games ? (
         <GamesList teamId={teamId} />
       ) : (
