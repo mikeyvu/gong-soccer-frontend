@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { History, MapPin, Users } from "lucide-react";
-import { fillPercent, formatGameWhen, money } from "@/lib/games";
-import { getUpcomingGames } from "@/services/gameService";
-import { Button, Card, CardTitle, Display, FormMessage, IconTile, ListRow, Progress, Skeleton } from "@/ui";
+import { ClipboardCheck, History, MapPin, Users } from "lucide-react";
+import { fillPercent, formatGameWhen, money, needsConfirming } from "@/lib/games";
+import { getPlayedGames, getUpcomingGames } from "@/services/gameService";
+import { Button, Card, CardTitle, CountBadge, Display, FormMessage, IconTile, ListRow, Progress, Skeleton } from "@/ui";
 import RegistrationPanel, { type RegistrationChange } from "@/pages/Games/components/RegistrationPanel";
-import { MyStatusBadge, SpotsBadge } from "@/pages/Games/components/GameBadges";
+import { FeePendingBadge, MyStatusBadge, SpotsBadge } from "@/pages/Games/components/GameBadges";
 import type { TeamGame } from "@/types";
 
 /**
@@ -15,10 +15,13 @@ import type { TeamGame } from "@/types";
 export default function NextGameSection({
   teamId,
   isCaptain,
+  balance,
   onBalanceChange,
 }: {
   teamId: string;
   isCaptain: boolean;
+  /** The caller's balance; below the fee, Register looks disabled and says why. */
+  balance: number | null;
   onBalanceChange: (balance: number) => void;
 }) {
   const [games, setGames] = useState<TeamGame[] | null>(null);
@@ -31,6 +34,17 @@ export default function NextGameSection({
   );
   useEffect(() => { load(); }, [load]);
 
+  // Captains: played games whose players still need confirming.
+  const [toConfirm, setToConfirm] = useState(0);
+  useEffect(() => {
+    if (!isCaptain) return;
+    let off = false;
+    getPlayedGames()
+      .then((g) => { if (!off) setToConfirm(g.filter(needsConfirming).length); })
+      .catch(() => { /* the Games tab shows them too */ });
+    return () => { off = true; };
+  }, [isCaptain]);
+
   function handleChange(change: RegistrationChange) {
     setNotice(change.message);
     onBalanceChange(change.balance);
@@ -42,6 +56,15 @@ export default function NextGameSection({
 
   return (
     <>
+      {isCaptain && toConfirm > 0 && (
+        <ListRow
+          to={`/${teamId}/games`}
+          leading={<IconTile><ClipboardCheck /></IconTile>}
+          title="Confirm who played"
+          subtitle={`${toConfirm} played game${toConfirm === 1 ? "" : "s"} with fees still pending`}
+          trailing={<CountBadge count={toConfirm} label={`${toConfirm} games to confirm`} />}
+        />
+      )}
       {error ? (
         <Card variant="dashed"><p role="alert" className="m-0 text-destructive">Couldn't load games right now.</p></Card>
       ) : !games ? (
@@ -62,17 +85,18 @@ export default function NextGameSection({
             <p className="m-0 flex items-center gap-2"><Users aria-hidden="true" className="size-[18px] shrink-0" />{next.registeredCount} of {next.maxPlayers} registered · {money(next.fee)} a game</p>
           </div>
           <Progress value={fillPercent(next)} aria-label="Registered" />
+          {next.myFeeStatus === "PENDING" && <div className="flex"><FeePendingBadge game={next} /></div>}
           {notice && <FormMessage tone="success">{notice}</FormMessage>}
           {isCaptain ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
               <Button asChild variant="outline" className="w-full">
                 <Link to={`/${teamId}/games/${next.id}`}>Open game</Link>
               </Button>
-              <RegistrationPanel game={next} onChanged={handleChange} compact />
+              <RegistrationPanel game={next} onChanged={handleChange} balance={balance} compact />
             </div>
           ) : (
             <>
-              <RegistrationPanel game={next} onChanged={handleChange} />
+              <RegistrationPanel game={next} onChanged={handleChange} balance={balance} />
               <Button asChild variant="ghost" size="sm" className="w-full">
                 <Link to={`/${teamId}/games/${next.id}`}>Game details</Link>
               </Button>
@@ -92,7 +116,12 @@ export default function NextGameSection({
                 to={`/${teamId}/games/${g.id}`}
                 title={formatGameWhen(g.startsAt)}
                 subtitle={g.location}
-                trailing={<MyStatusBadge game={g} />}
+                trailing={
+                  <span className="flex flex-col items-end gap-1">
+                    <MyStatusBadge game={g} />
+                    <FeePendingBadge game={g} />
+                  </span>
+                }
               />
             ))}
           </Card>

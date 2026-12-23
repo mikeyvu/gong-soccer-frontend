@@ -9,6 +9,7 @@ import GameFormPage from "./pages/Games/GameFormPage";
 import GameDetailsPage from "./pages/Games/GameDetailsPage";
 import GamePlayersPage from "./pages/Games/GamePlayersPage";
 import GameHistoryPage from "./pages/Games/GameHistoryPage";
+import ConfirmPlayersPage from "./pages/Games/ConfirmPlayersPage";
 import { features } from "./lib/features";
 import FinancePage from "./pages/Finance/FinancePage";
 import TopUpRequestsPage from "./pages/Finance/TopUpRequestsPage";
@@ -79,6 +80,7 @@ function App() {
             <Route path="games" element={<GamesPage />} />
             <Route path="games/new" element={<FeatureRoute on={features.games} fallback="games"><GameFormPage /></FeatureRoute>} />
             <Route path="games/:gameId/edit" element={<FeatureRoute on={features.games} fallback="games"><GameFormPage /></FeatureRoute>} />
+            <Route path="games/:gameId/confirm" element={<FeatureRoute on={features.games} fallback="games"><ConfirmPlayersPage /></FeatureRoute>} />
             <Route path="finance" element={<FinancePage />} />
             <Route path="finance/top-ups" element={<TopUpRequestsPage />} />
             <Route path="finance/transactions" element={<TransactionsPage />} />

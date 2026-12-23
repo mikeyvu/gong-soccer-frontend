@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import api from "../shared/services/api";
 import type {
+  ConfirmPlayersInput,
   GameDetail,
   GameHistoryPage,
   GameInput,
@@ -15,6 +16,10 @@ export const getUpcomingGames = async (): Promise<TeamGame[]> =>
 
 export const getCancelledGames = async (): Promise<TeamGame[]> =>
   (await api.get<TeamGame[]>("/games", { params: { status: "CANCELLED" } })).data;
+
+/** Played games, newest first (at most 50). Captains use it to find games whose players still need confirming. */
+export const getPlayedGames = async (): Promise<TeamGame[]> =>
+  (await api.get<TeamGame[]>("/games", { params: { status: "PLAYED" } })).data;
 
 export const getGame = async (id: number | string): Promise<GameDetail> =>
   (await api.get<GameDetail>(`/games/${id}`)).data;
@@ -33,6 +38,10 @@ export const updateGame = async (id: number | string, input: GameInput): Promise
 export const cancelGame = async (id: number | string): Promise<GameDetail> =>
   (await api.post<GameDetail>(`/captain/games/${id}/cancel`)).data;
 
+/** Settles every pending fee once: full for players, half back for no-shows, full refund for anyone still waiting. */
+export const confirmPlayers = async (id: number | string, input: ConfirmPlayersInput): Promise<GameDetail> =>
+  (await api.post<GameDetail>(`/captain/games/${id}/confirm`, input)).data;
+
 // Player actions (captains can register too).
 export const registerForGame = async (id: number | string): Promise<RegisterResult> =>
   (await api.post<RegisterResult>(`/games/${id}/register`)).data;
@@ -45,10 +54,19 @@ export type GameConflictReason =
   | "INSUFFICIENT_BALANCE"
   | "GAME_CLOSED"
   | "NOT_REGISTERED"
-  | "FEE_LOCKED";
+  | "FEE_LOCKED"
+  | "GAME_NOT_PLAYED"
+  | "ALREADY_CONFIRMED";
 
 /** The { "reason" } of a 409 from a games endpoint, or null for anything else. */
 export function gameConflictReason(err: unknown): GameConflictReason | null {
   if (!isAxiosError(err) || err.response?.status !== 409) return null;
   return ((err.response.data as { reason?: GameConflictReason } | undefined)?.reason) ?? null;
+}
+
+/** The "userIds" on a 409 INSUFFICIENT_BALANCE from confirm: the added players who can't cover the fee. */
+export function conflictUserIds(err: unknown): number[] {
+  if (!isAxiosError(err) || err.response?.status !== 409) return [];
+  const ids = (err.response.data as { userIds?: unknown } | undefined)?.userIds;
+  return Array.isArray(ids) ? ids.filter((n): n is number => typeof n === "number") : [];
 }

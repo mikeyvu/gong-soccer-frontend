@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import { Card, Display, Progress } from "@/ui";
 import { fillPercent, formatGameWhen } from "@/lib/games";
 import type { TeamGame } from "@/types";
-import { SpotsBadge } from "./GameBadges";
+import { FeePendingBadge, SpotsBadge } from "./GameBadges";
 
-/** One game in the captain's Games list (mockup 9). */
+/** One game in the captain's Games list (mockup 9). Shows "Fee pending" while the captain's own fee is held. */
 export default function GameCard({ game, to }: { game: TeamGame; to: string }) {
   return (
     <Card interactive asChild className="gap-0">
@@ -18,6 +18,9 @@ export default function GameCard({ game, to }: { game: TeamGame; to: string }) {
         <p className="m-0 mt-1.5 text-sm text-muted-foreground">
           {game.location} · {game.registeredCount} of {game.maxPlayers} registered
         </p>
+        {game.myFeeStatus === "PENDING" && (
+          <div className="mt-2 flex"><FeePendingBadge game={game} /></div>
+        )}
         <Progress value={fillPercent(game)} className="mt-3" aria-label="Registered" />
       </Link>
     </Card>

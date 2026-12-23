@@ -14,7 +14,7 @@ export default function BalanceCard({
   return (
     <Card variant="pitch" aria-busy={loading || undefined}>
       <CardTitle className="font-normal text-pitch-muted">Your balance</CardTitle>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {loading ? (
           <Skeleton className="h-[52px] w-40 bg-pitch-line" />
         ) : amount === null ? (

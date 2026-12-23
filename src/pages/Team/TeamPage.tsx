@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Package, Users } from "lucide-react";
 import { getTeamInfo, getTeamPlayers } from "@/services/teamService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
+import ProfileMenu from "@/components/ProfileMenu";
 import { AppScreen, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamCodeCard from "./components/TeamCodeCard";
 import TeamDetailsCard from "./components/TeamDetailsCard";
@@ -37,7 +38,7 @@ export default function TeamPage() {
 
   return (
     <AppScreen bottomNav={<CaptainBottomNav />}>
-      <ScreenHeader title="Team" />
+      <ScreenHeader title="Team" action={<ProfileMenu />} />
 
       <TeamCodeCard team={team} loading={teamLoading} error={teamError} />
       <TeamDetailsCard team={team} loading={teamLoading} />

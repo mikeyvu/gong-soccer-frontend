@@ -74,12 +74,15 @@ Rules:
 
 | Need | Use |
 |---|---|
+| Long pages | The page scrolls, never a box inside it. The tab bar and `footer` are sticky, so the last row always clears them |
 | Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions) |
 | Title with back button | `ScreenHeader backTo=…` |
+| Profile button, tab roots only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
 | Main action | `Button` (default = volt) |
 | Back, Withdraw, Decline | `Button variant="outline"` |
-| Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm |
+| Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
+| Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm: everything above the buttons in `AlertDialogBody`, which scrolls when it doesn't fit |
 | Icon-only | `Button size="icon" variant="outline" aria-label=…` |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |
 | Key number | `Card variant="pitch"` + `Display size="lg"` |

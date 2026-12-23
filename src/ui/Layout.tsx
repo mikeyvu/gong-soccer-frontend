@@ -9,6 +9,10 @@ import { Display, Eyebrow } from "./Typography"
 /**
  * Page frame: ground background, phone-width column, optional pinned footer
  * actions and bottom nav. Every screen renders inside one AppScreen.
+ *
+ * The same phone-width layout on every screen size (Mike, 2026-12-23). The page
+ * itself scrolls; the footer and tab bar are sticky and take up their own space,
+ * so they never cover the end of a long list.
  */
 export function AppScreen({
   children,
@@ -27,7 +31,7 @@ export function AppScreen({
     <div className="min-h-dvh bg-background font-sans text-[15px] text-foreground">
       <div className="mx-auto flex min-h-dvh max-w-app flex-col">
         <main className={cn("flex flex-1 flex-col gap-3.5 px-gutter pb-6 pt-6", className)}>{children}</main>
-        {footer && <div className="sticky bottom-0 bg-background px-gutter pb-7 pt-3">{footer}</div>}
+        {footer && <div data-pinned-bottom="" className="sticky bottom-0 z-20 bg-background px-gutter pb-7 pt-3">{footer}</div>}
         {bottomNav}
       </div>
     </div>
@@ -94,7 +98,8 @@ export function BottomNav({ items, label = "Sections" }: { items: NavItem[]; lab
   return (
     <nav
       aria-label={label}
-      className="sticky bottom-0 grid border-t border-border bg-card px-2 pb-[max(22px,env(safe-area-inset-bottom))] pt-2"
+      data-pinned-bottom=""
+      className="sticky bottom-0 z-20 grid border-t border-border bg-card px-2 pb-[max(22px,env(safe-area-inset-bottom))] pt-2"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map(({ to, label: itemLabel, icon: Icon, end }) => (

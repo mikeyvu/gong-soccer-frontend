@@ -33,7 +33,6 @@ export { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 export {
   AlertDialog,
   AlertDialogTrigger,
-  AlertDialogContent,
   AlertDialogHeader,
   AlertDialogFooter,
   AlertDialogTitle,
@@ -47,7 +46,9 @@ export { Display, Eyebrow, displayVariants, type DisplayProps } from "./Typograp
 export { Field, type FieldProps } from "./Field"
 export { ParticipantStatusBadge, CountBadge, MemberAvatar, initials } from "./Status"
 export { ListRow, IconTile, type ListRowProps } from "./ListRow"
+export { AlertDialogContent, AlertDialogBody } from "./Dialog"
 export { AppScreen, ScreenHeader, BottomNav, type NavItem } from "./Layout"
 export { StatTile, Amount, Segmented, type SegmentedOption } from "./Data"
 export { BrandMark, AuthScreen, FormMessage } from "./Brand"
 export { ComingSoon } from "./ComingSoon"
+export { UnavailableButton } from "./UnavailableButton"

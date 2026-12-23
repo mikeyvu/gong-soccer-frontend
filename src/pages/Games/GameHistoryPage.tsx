@@ -9,6 +9,7 @@ import type { GameHistoryItem } from "@/types";
 
 const OUTCOME: Record<GameHistoryItem["outcome"], { label: string; variant: "success" | "neutral" | "destructive" }> = {
   PLAYED: { label: "Played", variant: "success" },
+  NO_SHOW: { label: "Didn't show up · half back", variant: "destructive" },
   WITHDREW: { label: "Withdrew", variant: "neutral" },
   CANCELLED: { label: "Cancelled · refunded", variant: "neutral" },
 };
@@ -66,9 +67,9 @@ export default function GameHistoryPage() {
   }
 
   // All-time totals from the API; if they're missing, total the pages loaded so far.
-  const loadedPlayed = items?.filter((i) => i.outcome === "PLAYED") ?? [];
-  const playedCount = totals?.played ?? loadedPlayed.length;
-  const spent = totals?.charged ?? loadedPlayed.reduce((s, i) => s + i.charged, 0);
+  // No-shows don't count as played, but the half they kept counts as spent.
+  const playedCount = totals?.played ?? (items?.filter((i) => i.outcome === "PLAYED").length ?? 0);
+  const spent = totals?.charged ?? (items ?? []).reduce((s, i) => s + i.charged, 0);
 
   return (
     <AppScreen>
@@ -94,9 +95,15 @@ export default function GameHistoryPage() {
                     <DateTile iso={i.startsAt} />
                     <div className="min-w-0 flex-1">
                       <p className="m-0 truncate font-semibold">{i.location.split(",")[0]}</p>
-                      <Badge variant={OUTCOME[i.outcome].variant} className="mt-1">{OUTCOME[i.outcome].label}</Badge>
+                      <span className="mt-1 flex flex-wrap gap-1.5">
+                        <Badge variant={OUTCOME[i.outcome].variant} className="h-auto min-h-[26px] max-w-full whitespace-normal">{OUTCOME[i.outcome].label}</Badge>
+                        {i.feeStatus === "PENDING" && <Badge variant="warning">Fee pending</Badge>}
+                      </span>
                     </div>
-                    <span className="shrink-0 font-semibold tabular-nums">{i.charged ? `−${money(i.charged)}` : "$0.00"}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-semibold tabular-nums">{i.charged ? `−${money(i.charged)}` : "$0.00"}</span>
+                      {i.feeStatus === "PENDING" && <span className="block text-[12px] text-muted-foreground">until confirmed</span>}
+                    </span>
                   </li>
                 ))}
               </ul>

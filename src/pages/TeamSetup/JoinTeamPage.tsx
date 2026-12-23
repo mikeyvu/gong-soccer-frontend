@@ -43,7 +43,7 @@ function JoinedView({ joined, membership }: { joined: JoinTeamResponse; membersh
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 border-b border-pitch-line py-3 last:border-b-0">
                 <dt className="text-pitch-muted">{label}</dt>
-                <dd className="m-0 font-semibold">{value}</dd>
+                <dd className="m-0 min-w-0 text-right font-semibold">{value}</dd>
               </div>
             ))}
           </dl>
