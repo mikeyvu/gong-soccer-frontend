@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import ProfileMenu from "@/components/ProfileMenu";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
 import { getGameHistory } from "@/services/gameService";
@@ -116,6 +117,7 @@ export default function GameHistoryPage() {
         title="Game history"
         backTo={isCaptain ? `/${teamId}/games` : roleHomePath(teamId, role)}
         backLabel={isCaptain ? "Back to games" : "Back to home"}
+        action={<ProfileMenu />}
       />
       <HistoryControls key={controlsKey} filters={query} onChange={change} isCaptain={isCaptain}>
         <p aria-live="polite" className="m-0 text-sm leading-snug text-muted-foreground">

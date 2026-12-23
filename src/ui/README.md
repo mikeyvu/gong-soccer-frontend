@@ -79,7 +79,7 @@ Rules:
 | Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions) |
 | Screen that fits the window, with one list that scrolls (Game history only) | `AppScreen fill`; the list gets `min-h-* flex-[1_1_0px] overflow-y-auto`, `tabIndex={0}` and an `aria-label` |
 | Title with back button | `ScreenHeader backTo=…` |
-| Profile button, tab roots only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
+| Profile button, tab roots and Game history only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
 | Main action | `Button` (default = volt) |
 | Back, Withdraw, Decline | `Button variant="outline"` |
