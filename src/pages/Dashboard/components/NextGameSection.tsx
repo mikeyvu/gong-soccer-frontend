@@ -72,7 +72,16 @@ export default function NextGameSection({
         <Skeleton className="h-[260px] rounded-card" />
       ) : !next ? (
         <Card variant="dashed">
-          No games scheduled yet. {isCaptain ? "Create one from the Games tab." : "Your captain will post the next one soon."}
+          {isCaptain ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="m-0">No games scheduled yet. Create one from the Games tab.</p>
+              <Button asChild size="sm">
+                <Link to={`/${teamId}/games`}>Go to Games tab</Link>
+              </Button>
+            </div>
+          ) : (
+            "No games scheduled yet. Your captain will post the next one soon."
+          )}
         </Card>
       ) : (
         <Card>
