@@ -13,11 +13,17 @@ import { Display, Eyebrow } from "./Typography"
  * The same phone-width layout on every screen size (Mike, 2026-12-23). The page
  * itself scrolls; the footer and tab bar are sticky and take up their own space,
  * so they never cover the end of a long list.
+ *
+ * With `fill`, the screen is exactly as tall as the window and doesn't scroll:
+ * one child takes the height that's left and scrolls by itself. Give that child
+ * `min-h-* flex-[1_1_0px] overflow-y-auto`; only when its minimum doesn't fit
+ * does the whole screen scroll.
  */
 export function AppScreen({
   children,
   bottomNav,
   footer,
+  fill = false,
   className,
 }: {
   children: React.ReactNode
@@ -25,12 +31,25 @@ export function AppScreen({
   bottomNav?: React.ReactNode
   /** Actions pinned to the bottom of the screen (Continue, Publish game). */
   footer?: React.ReactNode
+  /** The screen fits the window, and one list inside it scrolls instead. */
+  fill?: boolean
   className?: string
 }) {
   return (
-    <div className="min-h-dvh bg-background font-sans text-[15px] text-foreground">
-      <div className="mx-auto flex min-h-dvh max-w-app flex-col">
-        <main className={cn("flex flex-1 flex-col gap-3.5 px-gutter pb-6 pt-6", className)}>{children}</main>
+    <div className={cn("bg-background font-sans text-[15px] text-foreground", fill ? "h-dvh overflow-y-auto" : "min-h-dvh")}>
+      <div className={cn("mx-auto flex max-w-app flex-col", fill ? "h-full" : "min-h-dvh")}>
+        <main
+          className={cn(
+            "flex flex-1 flex-col px-gutter",
+            fill
+              ? // The space at the bottom is an element, not padding, so it's still there when the content is taller than the window.
+                "min-h-0 gap-2.5 pt-6 after:h-[max(6px,env(safe-area-inset-bottom))] after:shrink-0 after:content-[''] [@media(max-height:640px)]:pt-3"
+              : "gap-3.5 pb-6 pt-6",
+            className
+          )}
+        >
+          {children}
+        </main>
         {footer && <div data-pinned-bottom="" className="sticky bottom-0 z-20 bg-background px-gutter pb-7 pt-3">{footer}</div>}
         {bottomNav}
       </div>

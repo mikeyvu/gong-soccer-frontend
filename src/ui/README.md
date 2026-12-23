@@ -41,7 +41,8 @@ Use the Tailwind names. Never write hex values in components.
 
 Rules:
 - **Volt marks the main action.** One volt button per screen. Volt text on white fails
-  contrast, so volt is only ever a fill, with ink text on it.
+  contrast, so volt is only ever a fill, with ink text on it. The exception is an icon button
+  whose filter or sort is in use (Game history).
 - **One pitch card per screen,** for the screen's key number (balance, team fund,
   registered count).
 - Status is never colour alone. Badges always have words, and amounts always have a sign.
@@ -74,8 +75,9 @@ Rules:
 
 | Need | Use |
 |---|---|
-| Long pages | The page scrolls, never a box inside it (the one exception is "Who joined" in the Game history pop-up). The tab bar and `footer` are sticky, so the last row always clears them |
+| Long pages | The page scrolls, never a box inside it (two exceptions, both in Game history: the list of games, and "Who joined" in its pop-up). The tab bar and `footer` are sticky, so the last row always clears them |
 | Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions) |
+| Screen that fits the window, with one list that scrolls (Game history only) | `AppScreen fill`; the list gets `min-h-* flex-[1_1_0px] overflow-y-auto`, `tabIndex={0}` and an `aria-label` |
 | Title with back button | `ScreenHeader backTo=…` |
 | Profile button, tab roots only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
@@ -84,8 +86,8 @@ Rules:
 | Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
 | Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm: everything above the buttons in `AlertDialogBody`, which scrolls when it doesn't fit |
 | Details over a list, nothing to confirm | `DetailsDialog`: closes with its button, Escape or a tap outside, and focus goes back to its trigger. Details in `DetailsDialogBody`, which scrolls |
-| Long list in parts | `ExpandableSection title count` |
-| Icon-only | `Button size="icon" variant="outline" aria-label=…` |
+| Pages of a list | `Pagination page totalPages onChange` (zero-based; hides itself for one page, shortens to "1 … 5 … 12") |
+| Icon-only | `Button size="icon" variant="outline" aria-label=…`. One that opens a filter also gets `aria-expanded`, and a volt fill while its filter is in use |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |
 | Key number | `Card variant="pitch"` + `Display size="lg"` |
 | Link to a sub-screen | `ListRow to=… leading={<IconTile>…}` |

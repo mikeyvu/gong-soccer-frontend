@@ -56,9 +56,9 @@ export {
   DetailsDialogDescription,
   DetailsDialogClose,
 } from "./DetailsDialog"
-export { ExpandableSection } from "./ExpandableSection"
 export { AppScreen, ScreenHeader, BottomNav, type NavItem } from "./Layout"
 export { StatTile, Amount, Segmented, type SegmentedOption } from "./Data"
 export { BrandMark, AuthScreen, FormMessage } from "./Brand"
+export { Pagination } from "./Pagination"
 export { ComingSoon } from "./ComingSoon"
 export { UnavailableButton } from "./UnavailableButton"

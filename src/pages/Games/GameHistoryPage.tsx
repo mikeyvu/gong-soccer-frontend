@@ -1,63 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
-import { money, needsConfirming, turnoutText } from "@/lib/games";
-import { getMyGameHistory, getNotJoinedGames, getPlayedGames } from "@/services/gameService";
-import { AppScreen, Badge, ScreenHeader } from "@/ui";
-import { AttendanceBadge } from "./components/GameBadges";
+import { getGameHistory } from "@/services/gameService";
+import { AppScreen, Button, Card, Pagination, ScreenHeader, Skeleton } from "@/ui";
 import HistoryCard from "./components/HistoryCard";
-import HistorySection from "./components/HistorySection";
-import type { Attendance, GameHistoryItem, TeamGame } from "@/types";
+import HistoryControls, { type HistoryFilters } from "./components/HistoryControls";
+import type { GameHistoryItem, GameHistoryQuery, PageResponse } from "@/types";
 
-// A backend without the outcome filter sends every outcome, so keep only the ones asked for.
-const loadOutcome = async (outcome: Attendance, page: number) => {
-  const h = await getMyGameHistory(outcome, page);
-  return { ...h, content: h.content.filter((i) => i.outcome === outcome) };
-};
-const loadPlayed = (page: number) => loadOutcome("PLAYED", page);
-const loadNoShow = (page: number) => loadOutcome("NO_SHOW", page);
-const loadNotJoined = (page: number) => getNotJoinedGames(page);
+const FIRST: GameHistoryQuery = { sort: "NEWEST", page: 0, size: 5 };
 
-/** A game the caller had a spot in. Until the captain confirms, it shows who registered, not who played. */
-function MyGameCard({ item, registeredCount }: { item: GameHistoryItem; registeredCount?: number }) {
-  const pending = item.feeStatus === "PENDING";
-  // A free game never has a pending fee; only its missing played count says it isn't confirmed.
-  const unconfirmed = pending || item.playedCount === null;
-  const count = unconfirmed ? registeredCount : item.playedCount;
-
-  let paid = `You paid ${money(item.charged)}`;
-  if (item.fee === 0) paid = "Free game";
-  else if (pending) paid = `${money(item.charged)} held`;
-
-  return (
-    <HistoryCard
-      gameId={item.gameId}
-      startsAt={item.startsAt}
-      location={item.location}
-      turnout={count == null ? undefined : `${count} ${unconfirmed ? "registered" : "played"}`}
-      badge={
-        pending ? <Badge variant="warning">Fee pending</Badge>
-        : unconfirmed ? <Badge variant="warning">Not confirmed yet</Badge>
-        : <AttendanceBadge attendance={item.outcome as Attendance} />
-      }
-      paid={paid}
-      mine={{ outcome: item.outcome as Attendance, feeStatus: item.feeStatus }}
-    />
-  );
-}
-
-/** A team game the captain wasn't in: no fee of their own to show. */
-function NotJoinedCard({ game }: { game: TeamGame }) {
-  return (
-    <HistoryCard
-      gameId={game.id}
-      startsAt={game.startsAt}
-      location={game.location}
-      turnout={turnoutText(game)}
-      badge={needsConfirming(game) ? <Badge variant="warning">Players to confirm</Badge> : <Badge variant="neutral">Didn't join</Badge>}
-    />
-  );
+/** "Newest first · 6 to 10"; the position is left out when everything is on one page. */
+function positionText({ query, data }: { query: GameHistoryQuery; data: PageResponse<GameHistoryItem> }): string {
+  const order = query.sort === "OLDEST" ? "Oldest first" : "Newest first";
+  if (data.totalPages < 2 || data.content.length === 0) return order;
+  const start = data.page * data.size;
+  return `${order} · ${start + 1} to ${start + data.content.length}`;
 }
 
 /** Game history, shared by players (from Home) and captains (from the Games tab). */
@@ -65,49 +23,122 @@ export default function GameHistoryPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
   const { role, isCaptain } = useRole();
 
-  // History items don't say how many registered; the played games list does (the newest 50, which is
-  // where unconfirmed games are). Without it those cards just leave the count out.
-  const [registered, setRegistered] = useState<Map<number, number>>(new Map());
-  useEffect(() => {
-    let off = false;
-    getPlayedGames()
-      .then((games) => { if (!off) setRegistered(new Map(games.map((g) => [g.id, g.registeredCount]))); })
-      .catch(() => { /* the cards leave the count out */ });
-    return () => { off = true; };
-  }, []);
+  // Every change makes a new query object, and each one is loaded once.
+  const [query, setQuery] = useState(FIRST);
+  // The last answer, with the query it belongs to. It stays on screen while the next one loads.
+  const [loaded, setLoaded] = useState<{ query: GameHistoryQuery; data: PageResponse<GameHistoryItem> } | null>(null);
+  const [failed, setFailed] = useState<GameHistoryQuery | null>(null);
+  // A new key empties the date fields when the filters are cleared from the list.
+  const [controlsKey, setControlsKey] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
 
-  const historyCard = (i: GameHistoryItem) => <MyGameCard item={i} registeredCount={registered.get(i.gameId)} />;
+  useEffect(() => {
+    let off = false; // a newer query took over, or the screen closed
+    getGameHistory(query)
+      .then((data) => {
+        if (off) return;
+        // Past the end, because the list got shorter meanwhile: go to the last page there is.
+        if (data.content.length === 0 && query.page > 0 && data.totalPages > 0) {
+          setQuery({ ...query, page: data.totalPages - 1 });
+        } else {
+          setLoaded({ query, data });
+        }
+      })
+      .catch(() => {
+        if (off) return;
+        setLoaded(null);
+        setFailed(query);
+      });
+    return () => { off = true; };
+  }, [query]);
+
+  // Each new page starts at its first card.
+  useLayoutEffect(() => { list.current?.scrollTo(0, 0); }, [loaded]);
+
+  const change = (filters: Partial<HistoryFilters>) => setQuery((q) => ({ ...q, ...filters, page: 0 }));
+
+  // These two buttons disappear when clicked, so the focus moves to the list.
+  function retry() {
+    setQuery({ ...query });
+    list.current?.focus();
+  }
+  function clearFilters() {
+    change({ outcome: undefined, from: undefined, to: undefined });
+    setControlsKey((k) => k + 1);
+    list.current?.focus();
+  }
+
+  const error = failed === query;
+  const busy = !error && loaded?.query !== query;
+  const total = loaded?.data.totalElements ?? 0;
+  const filtered = !!(loaded?.query.outcome || loaded?.query.from || loaded?.query.to);
+
+  let content: React.ReactNode;
+  if (error) {
+    content = (
+      <Card className="items-start">
+        <p role="alert" className="m-0 text-destructive">Couldn't load your games. Please try again.</p>
+        <Button variant="outline" size="sm" onClick={retry}>Try again</Button>
+      </Card>
+    );
+  } else if (!loaded) {
+    content = (
+      <div role="status" aria-label="Loading games" className="flex flex-col gap-2.5">
+        {Array.from({ length: FIRST.size }, (_, i) => <Skeleton key={i} className="h-[104px] rounded-card bg-card" />)}
+      </div>
+    );
+  } else if (loaded.data.content.length > 0) {
+    content = (
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {loaded.data.content.map((item) => <li key={item.gameId}><HistoryCard item={item} /></li>)}
+      </ul>
+    );
+  } else if (filtered) {
+    content = (
+      <Card variant="dashed" className="items-start">
+        <p className="m-0">No games match.</p>
+        <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
+      </Card>
+    );
+  } else {
+    content = (
+      <Card variant="dashed">
+        {isCaptain
+          ? "No games yet. Your team's games show up here once they've started."
+          : "No games yet. Games you sign up for show up here once they've started."}
+      </Card>
+    );
+  }
 
   return (
-    <AppScreen>
+    <AppScreen fill>
       <ScreenHeader
         title="Game history"
         backTo={isCaptain ? `/${teamId}/games` : roleHomePath(teamId, role)}
         backLabel={isCaptain ? "Back to games" : "Back to home"}
       />
-      <HistorySection
-        title="Played"
-        defaultOpen
-        load={loadPlayed}
-        keyOf={(i) => i.gameId}
-        renderItem={historyCard}
-        emptyText="No games yet. Games you sign up for show up here once they're played."
-      />
-      <HistorySection
-        title="No show"
-        load={loadNoShow}
-        keyOf={(i) => i.gameId}
-        renderItem={historyCard}
-        emptyText="None. Games you signed up for but didn't show up to are listed here."
-      />
-      {isCaptain && (
-        <HistorySection
-          title="Didn't join"
-          load={loadNotJoined}
-          keyOf={(g) => g.id}
-          renderItem={(g) => <NotJoinedCard game={g} />}
-        />
-      )}
+      <HistoryControls key={controlsKey} filters={query} onChange={change} isCaptain={isCaptain}>
+        <p aria-live="polite" className="m-0 text-sm leading-snug text-muted-foreground">
+          {loaded && (
+            <>
+              <span className="block text-[15px] font-semibold text-foreground">{total} {total === 1 ? "game" : "games"}</span>
+              {positionText(loaded)}
+            </>
+          )}
+        </p>
+      </HistoryControls>
+      {/* The cards scroll in here, not the screen, so the page buttons stay in view. tabIndex lets the keyboard scroll it. */}
+      <div
+        ref={list}
+        role="region"
+        aria-label="Games"
+        aria-busy={busy}
+        tabIndex={0}
+        className="min-h-40 flex-[1_1_0px] overflow-y-auto rounded-hero border border-border bg-muted p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {content}
+      </div>
+      <Pagination page={query.page} totalPages={loaded?.data.totalPages ?? 0} onChange={(page) => setQuery((q) => ({ ...q, page }))} label="Pages of games" />
     </AppScreen>
   );
 }
