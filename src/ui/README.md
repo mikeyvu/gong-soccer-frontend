@@ -74,7 +74,7 @@ Rules:
 
 | Need | Use |
 |---|---|
-| Long pages | The page scrolls, never a box inside it. The tab bar and `footer` are sticky, so the last row always clears them |
+| Long pages | The page scrolls, never a box inside it (the one exception is "Who joined" in the Game history pop-up). The tab bar and `footer` are sticky, so the last row always clears them |
 | Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions) |
 | Title with back button | `ScreenHeader backTo=…` |
 | Profile button, tab roots only | `ScreenHeader action={<ProfileMenu />}` (from `@/components/ProfileMenu`) |
