@@ -1,5 +1,5 @@
 import api from "../shared/services/api";
-import type { UserProfile, UserBalance } from "@/types";
+import type { UserProfile, UserProfileSummary, UserBalance } from "@/types";
 
 interface CompleteProfileData {
     fullName: string;
@@ -14,6 +14,12 @@ export const completeProfile = async (data: CompleteProfileData, avatar?: File):
     if (data.dateOfBirth) formData.append("dateOfBirth", data.dateOfBirth);
     if (avatar) formData.append("avatar", avatar);
     const res = await api.post<UserProfile>("/user/profile", formData);
+    return res.data;
+};
+
+/** The signed-in user's name and photo. */
+export const getUserProfile = async (): Promise<UserProfileSummary> => {
+    const res = await api.get<UserProfileSummary>("/user/profile");
     return res.data;
 };
 

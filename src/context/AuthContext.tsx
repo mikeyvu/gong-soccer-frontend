@@ -1,7 +1,8 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { AuthState, UserProfile, ActiveWorkspaceState, LoginResponse, ApiTeamMembership, TeamMembership, Role } from "@/types";
 import { setTokenGetter, setUnauthorizedHandler } from "@/shared/services/api";
 import { markSessionExpired } from "@/lib/session";
+import { getUserProfile } from "@/services/profileService";
 
 function toTeamMembership(membership: ApiTeamMembership): TeamMembership {
   return {
@@ -48,6 +49,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     markSessionExpired();
     logout();
   });
+
+  // People signed in before login sent the name and photo: ask once and store the answer. A stored
+  // null means "no name on the account", so it isn't asked again. If it fails, the avatar keeps its fallback.
+  const { token, hasProfile, user } = auth;
+  useEffect(() => {
+    if (!token || !hasProfile || user?.fullName !== undefined) return;
+    let off = false;
+    getUserProfile()
+      .then((p) => {
+        if (off) return;
+        const updated: UserProfile = {
+          ...user,
+          id: String(p.id),
+          email: p.email,
+          fullName: p.fullName ?? null,
+          avatarUrl: p.avatarUrl ?? null,
+        };
+        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        setAuth((prev) => ({ ...prev, user: updated }));
+      })
+      .catch(() => { /* keep the fallback */ });
+    return () => { off = true; };
+  }, [token, hasProfile, user]);
 
   function login(payload: LoginResponse): AuthState {
     // Fall back to cached profile/workspace info if the backend omits

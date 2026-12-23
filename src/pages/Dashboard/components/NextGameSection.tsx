@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardCheck, History, MapPin, Users } from "lucide-react";
+import { ClipboardCheck, MapPin, Users } from "lucide-react";
 import { fillPercent, formatGameWhen, money, needsConfirming } from "@/lib/games";
 import { getPlayedGames, getUpcomingGames } from "@/services/gameService";
 import { Button, Card, CardTitle, CountBadge, Display, FormMessage, IconTile, ListRow, Progress, Skeleton } from "@/ui";
 import RegistrationPanel, { type RegistrationChange } from "@/pages/Games/components/RegistrationPanel";
+import GameHistoryRow from "@/pages/Games/components/GameHistoryRow";
 import { FeePendingBadge, MyStatusBadge, SpotsBadge } from "@/pages/Games/components/GameBadges";
 import type { TeamGame } from "@/types";
 
 /**
- * Home: next game with registration, later games (players), and a link to game history (mockups 4 and 8).
+ * Home: next game with registration, and for players later games and a link to game history (mockups 4 and 8).
  * Hidden when VITE_FEATURE_GAMES=false.
  */
 export default function NextGameSection({
@@ -71,7 +72,16 @@ export default function NextGameSection({
         <Skeleton className="h-[260px] rounded-card" />
       ) : !next ? (
         <Card variant="dashed">
-          No games scheduled yet. {isCaptain ? "Create one from the Games tab." : "Your captain will post the next one soon."}
+          {isCaptain ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="m-0">No games scheduled yet. Create one from the Games tab.</p>
+              <Button asChild size="sm">
+                <Link to={`/${teamId}/games`}>Go to Games tab</Link>
+              </Button>
+            </div>
+          ) : (
+            "No games scheduled yet. Your captain will post the next one soon."
+          )}
         </Card>
       ) : (
         <Card>
@@ -128,12 +138,8 @@ export default function NextGameSection({
         </section>
       )}
 
-      <ListRow
-        to={`/${teamId}/history`}
-        leading={<IconTile><History /></IconTile>}
-        title="Game history"
-        subtitle="Games you've played and what they cost"
-      />
+      {/* Captains open it from the Games tab. */}
+      {!isCaptain && <GameHistoryRow teamId={teamId} />}
     </>
   );
 }

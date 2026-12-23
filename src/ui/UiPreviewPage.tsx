@@ -29,6 +29,7 @@ import {
   IconTile,
   ListRow,
   MemberAvatar,
+  Pagination,
   ParticipantStatusBadge,
   Progress,
   ScreenHeader,
@@ -69,6 +70,7 @@ export default function UiPreviewPage() {
   const [status, setStatus] = useState<ParticipantStatus | "open">("open")
   const [filter, setFilter] = useState<"all" | "in" | "out">("all")
   const [amount, setAmount] = useState("50")
+  const [page, setPage] = useState(4)
 
   return (
     <AppScreen bottomNav={<BottomNav items={NAV} label="Captain sections" />}>
@@ -198,6 +200,10 @@ export default function UiPreviewPage() {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+      </Section>
+
+      <Section title="Pages">
+        <Pagination page={page} totalPages={12} onChange={setPage} />
       </Section>
 
       <Section title="Stats and money">

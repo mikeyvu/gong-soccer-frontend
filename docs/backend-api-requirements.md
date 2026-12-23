@@ -320,6 +320,58 @@ The `balance` in the register and withdraw responses is the caller's new balance
 
 ---
 
+## 7. Game history screen and profile button (Planned, task H1)
+
+Decided on 2026-12-23. Everything here adds to the existing endpoints; no current field changes.
+
+### `playedCount` on games
+- `GET /games` items, `GET /games/{id}` (and the captain responses with the same shape) and history items gain `"playedCount"`: how many people played. It is `null` until the captain confirms, then the number with `attendance: "PLAYED"` (0 is possible).
+- On history **items** this is per game. The all-time total with the same name at the top level of the history response stays as it is.
+
+### `GET /user/games/history?outcome=PLAYED&page=0&size=20`
+- New optional `outcome`: `PLAYED` or `NO_SHOW`. Any other value gets `400`. Without it, the response is the same as today.
+- `totalElements` and `totalPages` count only the filtered games, so they feed the count beside each section. The all-time `playedCount` and `totalCharged` ignore the filter.
+- `PLAYED` includes games the captain has not confirmed yet (`feeStatus: "PENDING"`).
+
+### `GET /captain/games/not-joined?page=0&size=20` (captain only)
+- The team's games that have started and were not cancelled, where the captain has no `PLAYED` or `NO_SHOW` history: never signed up, withdrew, or only waited. Newest first.
+- Paged like history: `{ content: [<same item as GET /games>], page, size, totalElements, totalPages }`. The same page and size rules (max 50, otherwise `400`).
+
+### Name and photo at login
+- `POST /auth/login`: `user` gains `"fullName"` and `"avatarUrl"`, both `null` when there is no profile. `avatarUrl` has the same format as in `GET /captain/team/players`.
+- New `GET /user/profile` (any signed-in user): `{ "id", "email", "fullName", "avatarUrl" }`, with `null` for missing values. The frontend calls it once for people who were already signed in before this change.
+
+## 8. Game history as one list (Planned, task H2)
+
+Decided on 2026-12-23. One endpoint feeds the whole Game history screen. It replaces two parts of section 7 that were never released: the `outcome` parameter on `GET /user/games/history`, and `GET /captain/games/not-joined`. Both are removed. `GET /user/games/history` without `outcome` stays as it is.
+
+### `GET /games/history?outcome=NO_SHOW&sort=NEWEST&from=2026-12-01&to=2026-12-31&page=0&size=5` (any team member)
+
+Every parameter is optional.
+
+- `outcome`: `PLAYED`, `NO_SHOW` or `NOT_JOINED`. Without it, all the games the caller may see.
+  - `PLAYED` and `NO_SHOW`: the caller's own past games. A game the captain has not confirmed yet counts as `PLAYED`.
+  - `NOT_JOINED`: past games of the captain's team where the captain had no spot (never signed up, withdrew, or only waited). For a player this value gets `403`, and without `outcome` a player's list leaves these games out.
+- Only games that have started and were not cancelled. For players, games they withdrew from or only waited for are left out.
+- `sort`: `NEWEST` (default) or `OLDEST`, by start time, then by id in the same direction.
+- `from`, `to`: dates (`YYYY-MM-DD`) in the team's time zone, both inclusive. Either one can be used alone. `from` after `to` gets `400`.
+- `page` from 0, `size` 1 to 50, default 5. Invalid values of any parameter get `400`.
+
+```json
+{
+  "content": [{
+    "gameId": 51, "startsAt": "2026-12-23T13:13:00+11:00", "location": "Wollongong", "fee": 10.00,
+    "outcome": "PLAYED", "charged": 10.00, "feeStatus": "FINAL",
+    "confirmedAt": "2026-12-23T15:00:00+11:00", "registeredCount": 3, "playedCount": 2
+  }],
+  "page": 0, "size": 5, "totalElements": 12, "totalPages": 3
+}
+```
+
+- For `NOT_JOINED` items, `charged` is `0` and `feeStatus` is `NONE`.
+- `confirmedAt` and `playedCount` are `null` until the captain confirms. `registeredCount` is the same number as in `GET /games`.
+- `totalElements` and `totalPages` count the games that match the filters.
+
 ## Not called yet (for later)
 
 The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
