@@ -320,6 +320,27 @@ The `balance` in the register and withdraw responses is the caller's new balance
 
 ---
 
+## 7. Game history screen and profile button (Planned, task H1)
+
+Decided on 2026-12-23. Everything here adds to the existing endpoints; no current field changes.
+
+### `playedCount` on games
+- `GET /games` items, `GET /games/{id}` (and the captain responses with the same shape) and history items gain `"playedCount"`: how many people played. It is `null` until the captain confirms, then the number with `attendance: "PLAYED"` (0 is possible).
+- On history **items** this is per game. The all-time total with the same name at the top level of the history response stays as it is.
+
+### `GET /user/games/history?outcome=PLAYED&page=0&size=20`
+- New optional `outcome`: `PLAYED` or `NO_SHOW`. Any other value gets `400`. Without it, the response is the same as today.
+- `totalElements` and `totalPages` count only the filtered games, so they feed the count beside each section. The all-time `playedCount` and `totalCharged` ignore the filter.
+- `PLAYED` includes games the captain has not confirmed yet (`feeStatus: "PENDING"`).
+
+### `GET /captain/games/not-joined?page=0&size=20` (captain only)
+- The team's games that have started and were not cancelled, where the captain has no `PLAYED` or `NO_SHOW` history: never signed up, withdrew, or only waited. Newest first.
+- Paged like history: `{ content: [<same item as GET /games>], page, size, totalElements, totalPages }`. The same page and size rules (max 50, otherwise `400`).
+
+### Name and photo at login
+- `POST /auth/login`: `user` gains `"fullName"` and `"avatarUrl"`, both `null` when there is no profile. `avatarUrl` has the same format as in `GET /captain/team/players`.
+- New `GET /user/profile` (any signed-in user): `{ "id", "email", "fullName", "avatarUrl" }`, with `null` for missing values. The frontend calls it once for people who were already signed in before this change.
+
 ## Not called yet (for later)
 
 The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
