@@ -4,7 +4,6 @@ import { Clock, Home, CalendarDays, Wallet, Shield, Plus, MapPin, Users, User, A
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -124,12 +123,10 @@ export default function UiPreviewPage() {
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
-                <AlertDialogBody>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Withdraw from Sat 6 Dec?</AlertDialogTitle>
-                    <AlertDialogDescription>Your spot goes to the next player on the wait list.</AlertDialogDescription>
-                  </AlertDialogHeader>
-                </AlertDialogBody>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Withdraw from Sat 6 Dec?</AlertDialogTitle>
+                  <AlertDialogDescription>Your spot goes to the next player on the wait list.</AlertDialogDescription>
+                </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep my spot</AlertDialogCancel>
                   <AlertDialogAction onClick={() => setStatus("cancelled")}>Withdraw</AlertDialogAction>

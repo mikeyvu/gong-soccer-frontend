@@ -4,7 +4,7 @@ import { Package, Users } from "lucide-react";
 import { getTeamInfo, getTeamPlayers } from "@/services/teamService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
 import ProfileMenu from "@/components/ProfileMenu";
-import { AppScreen, CardGrid, IconTile, ListRow, ScreenHeader } from "@/ui";
+import { AppScreen, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamCodeCard from "./components/TeamCodeCard";
 import TeamDetailsCard from "./components/TeamDetailsCard";
 import type { TeamInfo } from "@/types";
@@ -40,34 +40,32 @@ export default function TeamPage() {
     <AppScreen bottomNav={<CaptainBottomNav />}>
       <ScreenHeader title="Team" action={<ProfileMenu />} />
 
-      <CardGrid>
-        <TeamCodeCard team={team} loading={teamLoading} error={teamError} />
-        <TeamDetailsCard team={team} loading={teamLoading} />
+      <TeamCodeCard team={team} loading={teamLoading} error={teamError} />
+      <TeamDetailsCard team={team} loading={teamLoading} />
 
-        <ListRow
-          to={`/${teamId}/team/members`}
-          leading={
-            <IconTile>
-              <Users />
-            </IconTile>
-          }
-          title="Member list"
-          subtitle={
-            memberCount === null ? "Names and balances" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`
-          }
-        />
+      <ListRow
+        to={`/${teamId}/team/members`}
+        leading={
+          <IconTile>
+            <Users />
+          </IconTile>
+        }
+        title="Member list"
+        subtitle={
+          memberCount === null ? "Names and balances" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`
+        }
+      />
 
-        <ListRow
-          to={`/${teamId}/team/equipment`}
-          leading={
-            <IconTile>
-              <Package />
-            </IconTile>
-          }
-          title="Equipment"
-          subtitle="Coming soon"
-        />
-      </CardGrid>
+      <ListRow
+        to={`/${teamId}/team/equipment`}
+        leading={
+          <IconTile>
+            <Package />
+          </IconTile>
+        }
+        title="Equipment"
+        subtitle="Coming soon"
+      />
     </AppScreen>
   );
 }

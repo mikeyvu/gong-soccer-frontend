@@ -106,7 +106,7 @@ export default function GameFormPage() {
   }
 
   return (
-    <AppScreen width="narrow">
+    <AppScreen>
       <ScreenHeader title={editing ? "Edit game" : "New game"} backTo={backTo} backLabel={editing ? "Back to game details" : "Back to games"} />
       {loading ? (
         <Skeleton className="h-[360px] rounded-card" />

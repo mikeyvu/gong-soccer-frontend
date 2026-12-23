@@ -37,18 +37,15 @@ export default function DashboardPage() {
         <ProfileMenu />
       </header>
 
-      {/* From md: the next game on the right, everything else on the left. The last row takes the spare height. */}
-      <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr] md:items-start">
-        <BalanceCard
-          amount={balance}
-          loading={balanceLoading}
-          onTopUp={() => activeTeamId && navigate(`/${activeTeamId}/top-up`)}
-        />
+      <BalanceCard
+        amount={balance}
+        loading={balanceLoading}
+        onTopUp={() => activeTeamId && navigate(`/${activeTeamId}/top-up`)}
+      />
 
-        {features.games && activeTeamId && (
-          <NextGameSection teamId={activeTeamId} isCaptain={isCaptain} balance={balance} onBalanceChange={setBalance} />
-        )}
-      </div>
+      {features.games && activeTeamId && (
+        <NextGameSection teamId={activeTeamId} isCaptain={isCaptain} balance={balance} onBalanceChange={setBalance} />
+      )}
     </AppScreen>
   );
 }
