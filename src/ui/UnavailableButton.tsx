@@ -13,12 +13,15 @@ export function UnavailableButton({
   children,
   className,
   variant,
+  align = "center",
 }: {
   /** Why the action isn't available, e.g. "Your balance is not enough to register for this game". */
   reason: string
   children: React.ReactNode
   className?: string
   variant?: React.ComponentProps<typeof Button>["variant"]
+  /** "end" for a button in the right half of a row, so the tooltip stays on the screen. */
+  align?: "center" | "end"
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -70,7 +73,8 @@ export function UnavailableButton({
         role="tooltip"
         id={id}
         className={cn(
-          "pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[260px] -translate-x-1/2 rounded-lg bg-secondary px-3 py-2 text-center text-[13px] font-medium text-secondary-foreground transition-opacity duration-150",
+          "pointer-events-none absolute bottom-full z-10 mb-2 w-max max-w-[260px] rounded-lg bg-secondary px-3 py-2 text-center text-[13px] font-medium text-secondary-foreground transition-opacity duration-150",
+          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
           open ? "visible opacity-100" : "invisible opacity-0"
         )}
       >

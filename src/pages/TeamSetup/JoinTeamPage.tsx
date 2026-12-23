@@ -28,8 +28,8 @@ function JoinedView({ joined, membership }: { joined: JoinTeamResponse; membersh
   ];
   return (
     <div className="min-h-dvh bg-pitch font-sans text-[15px] text-pitch-foreground">
-      <div className="mx-auto flex min-h-dvh max-w-app flex-col px-6 pb-7 pt-8">
-        <div className="flex flex-1 flex-col justify-center">
+      <div className="mx-auto flex min-h-dvh max-w-app flex-col px-6 pb-7 pt-8 md:justify-center">
+        <div className="flex flex-1 flex-col justify-center md:flex-none">
           <span className="flex size-[88px] items-center justify-center rounded-full bg-primary text-pitch">
             <Check aria-hidden="true" className="size-11" strokeWidth={2.6} />
           </span>
@@ -43,12 +43,12 @@ function JoinedView({ joined, membership }: { joined: JoinTeamResponse; membersh
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 border-b border-pitch-line py-3 last:border-b-0">
                 <dt className="text-pitch-muted">{label}</dt>
-                <dd className="m-0 font-semibold">{value}</dd>
+                <dd className="m-0 min-w-0 text-right font-semibold">{value}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <Button className="w-full" onClick={() => navigate(`/${membership.teamId}/dashboard`)}>
+        <Button className="w-full md:mt-8" onClick={() => navigate(`/${membership.teamId}/dashboard`)}>
           Go to dashboard
         </Button>
       </div>

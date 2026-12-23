@@ -86,7 +86,7 @@ export default function TopUpPage() {
   }
 
   return (
-    <AppScreen>
+    <AppScreen width="narrow">
       {/* Shared by players and captains: Back goes to this role's home (docs/build-notes.md). */}
       <ScreenHeader title="Top up" backTo={roleHomePath(teamId ?? "", role)} backLabel="Back to home" />
 

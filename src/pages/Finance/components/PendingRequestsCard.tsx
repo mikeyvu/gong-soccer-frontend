@@ -1,5 +1,5 @@
 import { formatCurrency, formatShortDate } from "@/lib/formatters";
-import { Button, Card, Display, MemberAvatar, Skeleton } from "@/ui";
+import { Button, Card, CardGrid, Display, MemberAvatar, Skeleton } from "@/ui";
 import type { CaptainTopUpRequest } from "@/types";
 
 export type ReviewAction = "approve" | "reject";
@@ -40,10 +40,10 @@ export default function PendingRequestsCard({
       </p>
 
       {loading ? (
-        <>
+        <CardGrid className="gap-3">
           <Skeleton className="h-[136px] rounded-card" />
           <Skeleton className="h-[136px] rounded-card" />
-        </>
+        </CardGrid>
       ) : loadError ? (
         <Card variant="dashed">
           <p role="alert" className="m-0 text-destructive">Couldn't load requests. Please try again.</p>
@@ -52,7 +52,7 @@ export default function PendingRequestsCard({
         <Card variant="dashed">No requests waiting. New top-ups from players show up here.</Card>
       ) : (
         <>
-          <div className={`flex flex-col gap-3 transition-opacity ${pageLoading ? "opacity-60" : ""}`}>
+          <CardGrid className={`gap-3 transition-opacity ${pageLoading ? "opacity-60" : ""}`}>
             {requests.map((req) => {
               const rowBusy = busy?.id === req.id;
               const name = req.userFullName || req.userEmail;
@@ -93,7 +93,7 @@ export default function PendingRequestsCard({
                 </Card>
               );
             })}
-          </div>
+          </CardGrid>
           {totalPages > 1 && (
             <nav aria-label="Request pages" className="flex items-center justify-between gap-3">
               <Button size="sm" variant="outline" disabled={page === 0 || pageLoading} onClick={() => onPageChange(page - 1)}>

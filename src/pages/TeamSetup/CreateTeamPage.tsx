@@ -13,7 +13,7 @@ function CreatedView({ created, membership }: { created: CreateTeamResponse; mem
   const navigate = useNavigate();
   const { team } = created;
   return (
-    <AppScreen className="px-6 pt-8">
+    <AppScreen width="narrow" className="px-6 pt-8 md:pt-16">
       <span className="flex size-16 items-center justify-center rounded-full bg-primary text-pitch">
         <Check aria-hidden="true" className="size-8" strokeWidth={2.6} />
       </span>
@@ -47,11 +47,11 @@ function CreatedView({ created, membership }: { created: CreateTeamResponse; mem
         <dl className="m-0">
           <div className="flex justify-between gap-3 border-b border-muted py-3">
             <dt className="text-muted-foreground">Team</dt>
-            <dd className="m-0 font-semibold">{team.name}</dd>
+            <dd className="m-0 min-w-0 text-right font-semibold">{team.name}</dd>
           </div>
           <div className="flex justify-between gap-3 border-b border-muted py-3">
             <dt className="text-muted-foreground">Location</dt>
-            <dd className="m-0 font-semibold">{team.location}</dd>
+            <dd className="m-0 min-w-0 text-right font-semibold">{team.location}</dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-3">
             <dt className="text-muted-foreground">Your role</dt>

@@ -22,6 +22,7 @@ export function BrandMark({ className }: { className?: string }) {
 /**
  * Frame for signed-out and onboarding screens (log in, sign up, verify,
  * complete profile): wordmark, big headline, intro line, then the form.
+ * Stays a narrow column on every screen size.
  */
 export function AuthScreen({
   title,
@@ -42,7 +43,7 @@ export function AuthScreen({
 }) {
   return (
     <div className="min-h-dvh bg-background font-sans text-[15px] text-foreground">
-      <div className="mx-auto flex min-h-dvh max-w-app flex-col px-6 pb-7 pt-8">
+      <div className="mx-auto flex min-h-dvh max-w-app flex-col px-6 pb-7 pt-8 md:pt-16">
         {backTo ? (
           <Button variant="outline" size="icon" asChild className="-mt-2">
             <Link to={backTo} aria-label={backLabel}>
@@ -56,7 +57,7 @@ export function AuthScreen({
           {title}
         </Display>
         {intro && <p className="m-0 mt-2 text-muted-foreground">{intro}</p>}
-        <div className="mt-7 flex flex-1 flex-col">{children}</div>
+        <div className="mt-7 flex flex-1 flex-col md:flex-none">{children}</div>
         {footer && <div className="mt-5 text-center text-sm text-muted-foreground">{footer}</div>}
       </div>
     </div>

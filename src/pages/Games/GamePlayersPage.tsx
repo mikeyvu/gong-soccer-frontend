@@ -46,7 +46,7 @@ export default function GamePlayersPage() {
             <Badge variant="success">{game.players.filter((p) => p.attendance === "PLAYED").length} played</Badge>
           </h2>
           {game.players.length ? (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
               {game.players.map((p) => (
                 <li key={p.userId} className="flex min-w-0 items-center gap-3 rounded-tile border border-border bg-card px-3.5 py-2.5">
                   <MemberAvatar name={playerName(p)} src={p.avatarUrl ? resolveAssetUrl(p.avatarUrl) : undefined} size="sm" />
@@ -68,7 +68,7 @@ export default function GamePlayersPage() {
             Confirmed <Badge variant="success">{game.registeredCount} of {game.maxPlayers}</Badge>
           </h2>
           {game.players.length ? (
-            <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+            <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-3 lg:grid-cols-4">
               {game.players.map((p) => (
                 <li key={p.userId} className="flex min-w-0 items-center gap-2 rounded-tile border border-border bg-card px-2.5 py-2 text-sm font-medium">
                   <MemberAvatar name={playerName(p)} src={p.avatarUrl ? resolveAssetUrl(p.avatarUrl) : undefined} size="sm" />

@@ -7,6 +7,7 @@ import { confirmPlayers, conflictUserIds, gameConflictReason, getGame } from "@/
 import { getTeamPlayers } from "@/services/teamService";
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -49,7 +50,7 @@ function PersonRow({
     <li>
       <label
         className={cn(
-          "flex min-h-[56px] items-center gap-3 rounded-tile border bg-card px-3.5 py-2.5",
+          "flex h-full min-h-[56px] items-center gap-3 rounded-tile border bg-card px-3.5 py-2.5",
           flagged ? "border-destructive" : "border-border",
           blocked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"
         )}
@@ -161,7 +162,7 @@ export default function ConfirmPlayersPage() {
               ? "This game was cancelled, so there's nobody to confirm."
               : "You can confirm players once the game has started."}
         </Card>
-        <Button asChild variant="outline" className="w-full">
+        <Button asChild variant="outline" className="w-full md:w-auto md:self-start">
           <Link to={game.confirmedAt ? `${backTo}/players` : backTo}>{game.confirmedAt ? "See who played" : "Back to game details"}</Link>
         </Button>
       </AppScreen>
@@ -243,23 +244,25 @@ export default function ConfirmPlayersPage() {
             Confirm {totalPlayed} player{totalPlayed === 1 ? "" : "s"}
           </Button>
           <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirm who played?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {totalPlayed === 0
-                  ? "You're confirming that nobody played. "
-                  : `${totalPlayed} player${totalPlayed === 1 ? "" : "s"} took part. `}
-                This settles every fee for this game and can only be done once: you can't change it afterwards.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {!free && (
-              <ul className="m-0 list-none p-0 text-sm">
-                <SummaryLine count={playedRegistered + playedWaiting} label="played: fee is final" money={`${fee} each`} />
-                <SummaryLine count={added} label="added: pay the fee now" money={`${fee} each`} />
-                <SummaryLine count={noShows} label="didn't show up: half back" money={`${money(back)} back each`} />
-                <SummaryLine count={stillWaiting} label="still waiting: full refund" money={`${fee} back each`} />
-              </ul>
-            )}
+            <AlertDialogBody>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirm who played?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {totalPlayed === 0
+                    ? "You're confirming that nobody played. "
+                    : `${totalPlayed} player${totalPlayed === 1 ? "" : "s"} took part. `}
+                  This settles every fee for this game and can only be done once: you can't change it afterwards.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              {!free && (
+                <ul className="m-0 list-none p-0 text-sm">
+                  <SummaryLine count={playedRegistered + playedWaiting} label="played: fee is final" money={`${fee} each`} />
+                  <SummaryLine count={added} label="added: pay the fee now" money={`${fee} each`} />
+                  <SummaryLine count={noShows} label="didn't show up: half back" money={`${money(back)} back each`} />
+                  <SummaryLine count={stillWaiting} label="still waiting: full refund" money={`${fee} back each`} />
+                </ul>
+              )}
+            </AlertDialogBody>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={busy}>Go back</AlertDialogCancel>
               {/* A plain Button, not AlertDialogAction, so the dialog stays open while the request runs. */}
@@ -290,7 +293,7 @@ export default function ConfirmPlayersPage() {
       <section aria-labelledby="registered" className="flex flex-col gap-2">
         <h2 id="registered" className="m-0 mt-1 text-[15px] font-semibold">Registered · {game.players.length}</h2>
         {game.players.length ? (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
             {game.players.map((p) => (
               <PersonRow
                 key={p.userId}
@@ -313,7 +316,7 @@ export default function ConfirmPlayersPage() {
       {game.waitlist.length > 0 && (
         <section aria-labelledby="waitlist" className="flex flex-col gap-2">
           <h2 id="waitlist" className="m-0 mt-1 text-[15px] font-semibold">Wait list · {game.waitlist.length}</h2>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
             {game.waitlist.map((w) => (
               <PersonRow
                 key={w.userId}
@@ -340,12 +343,12 @@ export default function ConfirmPlayersPage() {
         ) : others.length === 0 ? (
           <Card variant="dashed">Everyone in the team is already listed above.</Card>
         ) : !showOthers && added === 0 ? (
-          <Button variant="outline" className="w-full" onClick={() => setShowOthers(true)}>
+          <Button variant="outline" className="w-full md:w-auto md:self-start" onClick={() => setShowOthers(true)}>
             <UserPlus aria-hidden="true" />
             Add team members who played
           </Button>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
             {others.map((m) => {
               const short = !free && m.balance < game.fee;
               const isTicked = ticked.has(m.userId);

@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { Package, Users } from "lucide-react";
 import { getTeamInfo, getTeamPlayers } from "@/services/teamService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
-import { AppScreen, IconTile, ListRow, ScreenHeader } from "@/ui";
+import { AppScreen, CardGrid, IconTile, ListRow, ScreenHeader } from "@/ui";
 import TeamCodeCard from "./components/TeamCodeCard";
 import TeamDetailsCard from "./components/TeamDetailsCard";
 import type { TeamInfo } from "@/types";
@@ -39,32 +39,34 @@ export default function TeamPage() {
     <AppScreen bottomNav={<CaptainBottomNav />}>
       <ScreenHeader title="Team" />
 
-      <TeamCodeCard team={team} loading={teamLoading} error={teamError} />
-      <TeamDetailsCard team={team} loading={teamLoading} />
+      <CardGrid>
+        <TeamCodeCard team={team} loading={teamLoading} error={teamError} />
+        <TeamDetailsCard team={team} loading={teamLoading} />
 
-      <ListRow
-        to={`/${teamId}/team/members`}
-        leading={
-          <IconTile>
-            <Users />
-          </IconTile>
-        }
-        title="Member list"
-        subtitle={
-          memberCount === null ? "Names and balances" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`
-        }
-      />
+        <ListRow
+          to={`/${teamId}/team/members`}
+          leading={
+            <IconTile>
+              <Users />
+            </IconTile>
+          }
+          title="Member list"
+          subtitle={
+            memberCount === null ? "Names and balances" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`
+          }
+        />
 
-      <ListRow
-        to={`/${teamId}/team/equipment`}
-        leading={
-          <IconTile>
-            <Package />
-          </IconTile>
-        }
-        title="Equipment"
-        subtitle="Coming soon"
-      />
+        <ListRow
+          to={`/${teamId}/team/equipment`}
+          leading={
+            <IconTile>
+              <Package />
+            </IconTile>
+          }
+          title="Equipment"
+          subtitle="Coming soon"
+        />
+      </CardGrid>
     </AppScreen>
   );
 }

@@ -60,7 +60,7 @@ Rules:
 
 ## Shape and spacing
 
-- Screen gutter is 20px (`px-gutter`). The content column is at most 480px (`max-w-app`).
+- Screen gutter is 20px (`px-gutter`). Column widths: see Layout below.
 - Radius by role:
   - `rounded-lg` 14px: inputs
   - `rounded-tile` 14px: icon tiles
@@ -70,17 +70,45 @@ Rules:
 - Controls are 52px tall (`h-13`). Every tap target is at least 44px.
 - Space between cards on a screen is 14px (AppScreen's gap).
 
+## Layout
+
+Screens are designed phone-first, then use the space on wider screens. `AppScreen` does this,
+so pages don't set their own page width.
+
+| Width | Content column | Tab bar | Card and row lists |
+|---|---|---|---|
+| Phone, below 768px | 480px (`max-w-app`) | Bottom | One column |
+| Tablet, `md` | 720px (`max-w-app-md`) | Bottom, full width | Two columns |
+| Computer, `lg` (1024px) | 1040px (`max-w-app-lg`) | Side navigation on the left | Two or more columns |
+
+- **Forms and focused steps** (create and edit game, top up, team setup) use
+  `<AppScreen width="narrow">`: 480px on every screen, with the submit button right under the
+  form from `md`. `AuthScreen` is always narrow.
+- **Columns:** `CardGrid` for cards side by side, `RowGrid` for divided rows inside one list Card.
+  Confirmed players are two columns on phones, three from `md`, four from `lg`. The wait list is
+  always one row per player, because its order matters.
+- **Phones first:** plain classes are the phone layout; add `md:` / `lg:` / `xl:` for wider screens.
+  Nothing may scroll sideways at 320px: give flexible text `min-w-0`, and use `grid-cols-1`
+  (not a bare `grid`).
+- **The page scrolls,** never a box inside it. The tab bar and `footer` are sticky and take up
+  their own space, so the last row always clears them. Don't use `fixed` for page content.
+- **Full-width buttons** outside a card get `md:w-auto md:self-start` so they don't stretch.
+- **Dialogs** are the exception: never taller than the screen. Put everything above the buttons in
+  `AlertDialogBody`, which scrolls, and keep `AlertDialogFooter` outside it.
+
 ## Components
 
 | Need | Use |
 |---|---|
-| Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions) |
+| Page frame | `AppScreen` (+ `bottomNav` on tab roots, `footer` for pinned actions, `width="narrow"` for forms) |
+| Cards side by side on wide screens | `CardGrid` |
+| List rows in two columns on wide screens | `Card className="gap-0 py-0"` + `RowGrid` |
 | Title with back button | `ScreenHeader backTo=…` |
 | Admin tabs | `BottomNav items=[Home, Games, Finance, Team]` |
 | Main action | `Button` (default = volt) |
 | Back, Withdraw, Decline | `Button variant="outline"` |
 | Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
-| Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm |
+| Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm (`AlertDialogBody` + `AlertDialogFooter`) |
 | Icon-only | `Button size="icon" variant="outline" aria-label=…` |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |
 | Key number | `Card variant="pitch"` + `Display size="lg"` |
