@@ -80,9 +80,15 @@ function GameContent({ gameId, mine }: { gameId: number; mine?: MyResult }) {
             : `${game.registeredCount} registered · the captain hasn't confirmed who played yet`}
         </p>
         {game.players.length > 0 && (
-          <ul className="m-0 flex list-none flex-col p-0">
+          // Scrolls by itself after about five players, so the fee and the caller's result stay in view.
+          // The cut-off sixth row shows there's more; tabIndex lets the keyboard scroll it.
+          <ul
+            tabIndex={0}
+            aria-labelledby={`joined-${gameId}`}
+            className="m-0 flex max-h-[280px] list-none flex-col overflow-y-auto rounded-tile p-0 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {game.players.map((p) => (
-              <li key={p.userId} className="flex min-w-0 items-center gap-3 border-b border-muted py-2.5 last:border-b-0">
+              <li key={p.userId} className="flex min-w-0 shrink-0 items-center gap-3 border-b border-muted py-2.5 last:border-b-0">
                 <MemberAvatar name={playerName(p)} src={p.avatarUrl ? resolveAssetUrl(p.avatarUrl) : undefined} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-medium">{playerName(p)}{isMe(p.userId) && " (you)"}</span>
                 <AttendanceBadge attendance={p.attendance} />
