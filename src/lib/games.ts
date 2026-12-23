@@ -53,6 +53,12 @@ export function formatDayMonth(iso: string | null | undefined): string {
   return `${weekday(w).slice(0, 3)} ${w.d} ${MONTHS[w.mo - 1].slice(0, 3)}`;
 }
 
+/** "5 Dec" from a form date (YYYY-MM-DD), with the year when it isn't this one: "5 Dec 2025". */
+export function formatDate(date: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  return `${d} ${MONTHS[mo - 1].slice(0, 3)}${date.slice(0, 4) === todayLocal().slice(0, 4) ? "" : ` ${y}`}`;
+}
+
 /** Day number and short month for date tiles: { day: "05", month: "Dec" }. */
 export function dateTile(iso: string): { day: string; month: string } {
   const w = wall(iso);

@@ -158,19 +158,37 @@ export interface WithdrawResult {
   balance: number;
 }
 
-// GET /api/user/games/history: a PageResponse of these, plus all-time totals (GameHistoryPage)
+/** NOT_JOINED: a team game the captain had no spot in. Players never get these. */
+export type GameHistoryOutcome = Attendance | 'NOT_JOINED';
+
+// GET /api/games/history returns a PageResponse of these
 export interface GameHistoryItem {
   gameId: number;
   startsAt: string;
   location: string;
   fee: number;
-  outcome: 'PLAYED' | 'NO_SHOW' | 'WITHDREW' | 'CANCELLED';
-  /** What the player has paid and not had back. */
+  /** A game the captain hasn't confirmed yet counts as PLAYED. */
+  outcome: GameHistoryOutcome;
+  /** What the caller has paid and not had back. 0 for NOT_JOINED. */
   charged: number;
-  /** PENDING until the captain confirms who played. */
+  /** PENDING until the captain confirms who played. NONE for NOT_JOINED. */
   feeStatus: FeeStatus;
-  /** How many people played this game. null until the captain confirms; missing on older backends. */
-  playedCount?: number | null;
+  /** null until the captain confirms who played. */
+  confirmedAt: string | null;
+  registeredCount: number;
+  /** null until the captain confirms who played. */
+  playedCount: number | null;
+}
+
+// The query of GET /api/games/history. Everything is optional there; a missing outcome means all games.
+export interface GameHistoryQuery {
+  outcome?: GameHistoryOutcome;
+  sort: 'NEWEST' | 'OLDEST';
+  /** YYYY-MM-DD in the team's time zone, inclusive. */
+  from?: string;
+  to?: string;
+  page: number;
+  size: number;
 }
 
 export interface FinanceBalance {
@@ -236,12 +254,4 @@ export interface PageResponse<T> {
   size: number;
   totalElements: number;
   totalPages: number;
-}
-
-// GET /api/user/games/history?outcome=&page=&size=
-export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
-  /** Games the caller played, across all pages (no seasons yet, so all-time). */
-  playedCount?: number;
-  /** Fees kept, no-shows included. */
-  totalCharged?: number;
 }

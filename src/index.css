@@ -62,7 +62,8 @@
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  /* dvh, not vh: on phones 100vh is taller than what the browser bars leave, so every page would scroll. */
+  min-height: 100dvh;
   /* A long name or email wraps instead of pushing the page sideways. */
   overflow-wrap: break-word;
 }

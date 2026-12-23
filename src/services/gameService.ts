@@ -1,10 +1,10 @@
 import { isAxiosError } from "axios";
 import api from "../shared/services/api";
 import type {
-  Attendance,
   ConfirmPlayersInput,
   GameDetail,
-  GameHistoryPage,
+  GameHistoryItem,
+  GameHistoryQuery,
   GameInput,
   PageResponse,
   RegisterResult,
@@ -27,15 +27,11 @@ export const getGame = async (id: number | string): Promise<GameDetail> =>
   (await api.get<GameDetail>(`/games/${id}`)).data;
 
 /**
- * The caller's games with one outcome, newest first, paged like top-ups (zero-based page, size up to 50).
- * PLAYED includes games the captain hasn't confirmed yet.
+ * Started games, for players and captains, one zero-based page at a time. PLAYED includes games the captain
+ * hasn't confirmed yet. Captains also get the team games they weren't in; a player asking for those gets 403.
  */
-export const getMyGameHistory = async (outcome: Attendance, page = 0, size = 20): Promise<GameHistoryPage> =>
-  (await api.get<GameHistoryPage>("/user/games/history", { params: { outcome, page, size } })).data;
-
-/** Captain only: the team's started games the captain wasn't in (never signed up, withdrew or only waited). */
-export const getNotJoinedGames = async (page = 0, size = 20): Promise<PageResponse<TeamGame>> =>
-  (await api.get<PageResponse<TeamGame>>("/captain/games/not-joined", { params: { page, size } })).data;
+export const getGameHistory = async (query: GameHistoryQuery): Promise<PageResponse<GameHistoryItem>> =>
+  (await api.get<PageResponse<GameHistoryItem>>("/games/history", { params: query })).data;
 
 // Captain writes.
 export const createGame = async (input: GameInput): Promise<GameDetail> =>
