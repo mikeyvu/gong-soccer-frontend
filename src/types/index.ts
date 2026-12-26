@@ -221,6 +221,34 @@ export interface TeamPlayer {
   balance: number;
   // Optional until the backend sends it; may carry a ROLE_ prefix. The member list shows a Captain badge.
   role?: string;
+  /** Pending game fees, already taken from the balance. Missing from an older backend. */
+  heldAmount?: number;
+}
+
+/** GET /captain/team/players/{userId}: phone and date of birth are only here, never in the list. */
+export interface TeamMember {
+  userId: number;
+  email: string;
+  fullName: string | null;
+  phone: string | null;
+  /** YYYY-MM-DD */
+  dateOfBirth: string | null;
+  avatarUrl: string | null;
+  balance: number;
+  heldAmount: number;
+  role: string;
+}
+
+/** Money a captain gave back to a player. balance and fundBalance are the values afterwards. */
+export interface Payback {
+  id: number;
+  userId: number;
+  amount: number;
+  /** YYYY-MM-DD */
+  paidOn: string;
+  note: string | null;
+  balance: number;
+  fundBalance: number;
 }
 
 export type TopUpStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
