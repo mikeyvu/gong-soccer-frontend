@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 import api from "../shared/services/api";
-import type { TeamFundBalance, TeamPlayer, TeamInfo, CreateTeamResponse, JoinTeamResponse } from "@/types";
+import type { Payback, TeamFundBalance, TeamMember, TeamPlayer, TeamInfo, CreateTeamResponse, JoinTeamResponse } from "@/types";
 
 // Captain-scoped and single-team for now (team comes from the token); move to /teams/{teamId}/fund-balance when users can belong to more than one team.
 export const getTeamFundBalance = async (): Promise<TeamFundBalance> => {
@@ -13,6 +13,35 @@ export const getTeamPlayers = async (): Promise<TeamPlayer[]> => {
     const res = await api.get<TeamPlayer[]>("/captain/team/players");
     return res.data;
 };
+
+/** One member's details, for the captain of their team. */
+export const getTeamMember = async (userId: number): Promise<TeamMember> => {
+    const res = await api.get<TeamMember>(`/captain/team/players/${userId}`);
+    return res.data;
+};
+
+/** Records money already given back in real life: lowers the player's balance and the team fund. */
+export const recordPayback = async (
+    userId: number,
+    data: { amount: number; paidOn: string; note: string | null },
+): Promise<Payback> => {
+    const res = await api.post<Payback>(`/captain/team/players/${userId}/paybacks`, data);
+    return res.data;
+};
+
+/** Deletes a wrong payback: the balance and the team fund both go back up. */
+export const deletePayback = async (id: number): Promise<{ userId: number; balance: number; fundBalance: number }> => {
+    const res = await api.delete<{ userId: number; balance: number; fundBalance: number }>(`/captain/paybacks/${id}`);
+    return res.data;
+};
+
+export type PaybackConflictReason = "BALANCE_TOO_LOW" | "FUND_TOO_LOW";
+
+/** Why a payback was refused with 409, or null for anything else. */
+export function paybackConflictReason(err: unknown): PaybackConflictReason | null {
+    if (!isAxiosError(err) || err.response?.status !== 409) return null;
+    return (err.response.data as { reason?: PaybackConflictReason } | undefined)?.reason ?? null;
+}
 
 // TODO: endpoint is planned — creates a team with a random join code and makes the caller its captain.
 export const createTeam = async (data: { name: string; location: string }): Promise<CreateTeamResponse> => {
