@@ -425,14 +425,14 @@ Every parameter is optional.
 | `type` | Entries | Team fund |
 |---|---|---|
 | `MONEY_IN` | `TOP_UP`: an approved top-up | up |
-| `MONEY_OUT` | `PLAYER_PAYBACK`: a player paid back. Expenses join later (6E). | down |
+| `MONEY_OUT` | `PLAYER_PAYBACK`: a player paid back. `PITCH_FEE` and `EQUIPMENT`: an expense (section 11). | down |
 | `GAME_FEES` | `GAME_FEES`: one per confirmed game, the total of the fees kept | no change |
 | `REFUNDS` | `REFUND`: one per player, or one per cancelled game | no change |
 
 - `sort`: `NEWEST` (default) or `OLDEST`, by `date`, then by `occurredAt`.
 - `from`, `to`: dates (`YYYY-MM-DD`), both inclusive, compared with `date`. Either one can be used alone. `from` after `to` gets `400`.
 - `page` from 0, `size` 1 to 50, default 5. Invalid values of any parameter get `400`.
-- Left out: rejected and pending top-ups, fees of games not confirmed yet, and deleted paybacks.
+- Left out: rejected and pending top-ups, fees of games not confirmed yet, and deleted paybacks and expenses.
 
 ```json
 {
@@ -440,12 +440,12 @@ Every parameter is optional.
     {
       "id": "ledger-91", "kind": "PLAYER_PAYBACK", "amount": 45.00, "date": "2026-12-26",
       "occurredAt": "2026-12-27T10:30:00+11:00", "playerName": "Sam Patel", "location": null,
-      "refundReason": null, "note": "Bank transfer", "paybackId": 91, "people": []
+      "refundReason": null, "note": "Bank transfer", "paybackId": 91, "expenseId": null, "people": []
     },
     {
       "id": "fees-51", "kind": "GAME_FEES", "amount": 15.00, "date": "2026-12-23",
       "occurredAt": "2026-12-23T18:10:00+11:00", "playerName": null, "location": "Beaton Park",
-      "refundReason": null, "note": null, "paybackId": null,
+      "refundReason": null, "note": null, "paybackId": null, "expenseId": null,
       "people": [
         { "userId": 2, "name": "Sam Patel", "amount": 10.00, "noShow": false },
         { "userId": 3, "name": "Kai Ito", "amount": 5.00, "noShow": true }
@@ -457,12 +457,31 @@ Every parameter is optional.
 ```
 
 - `id` is only a key for the list. `amount` is always positive; `kind` says which way it went.
-- `date` is in the team's time zone: the day the captain entered for a payback, otherwise the day of `occurredAt`. `occurredAt` is when it was recorded.
-- `playerName` is the full name, or the email without one. `null` when the entry covers a whole game.
+- `date` is in the team's time zone: the day the captain entered for a payback or an expense, otherwise the day of `occurredAt`. `occurredAt` is when it was recorded.
+- `playerName` is the full name, or the email without one. `null` for an expense, or when the entry covers a whole game.
 - `location` is the game's, for `GAME_FEES` and `REFUND`.
 - `refundReason`, for `REFUND` only: `NO_SHOW` (half the fee), `WITHDREW` (also leaving the wait list), `NO_SPOT` (still waiting when the captain confirmed) or `GAME_CANCELLED`.
 - `people`: who paid (`GAME_FEES`) or got money back (`GAME_CANCELLED`), by name. Empty for the rest.
 - `paybackId`: for `PLAYER_PAYBACK`, the id for `DELETE /captain/paybacks/{id}`.
+- `expenseId`: for `PITCH_FEE` and `EQUIPMENT`, the id for `DELETE /captain/expenses/{id}`.
+
+## 11. Expenses
+
+Decided on 2026-12-26. Captain only, for the captain's own team. An expense records real money the captain has already spent from the team fund. Nobody's balance changes. There is no editing: a wrong expense is deleted and recorded again.
+
+### `POST /captain/expenses`
+Request: `{ "type": "PITCH_FEE", "amount": 60, "spentOn": "2026-12-30", "note": "Beaton Park" }`
+- `type`: `PITCH_FEE` or `EQUIPMENT`.
+- `amount`: above 0, at most 2 decimal places.
+- `spentOn`: optional, defaults to today in the team's time zone. A later date gets `400`.
+- `note`: optional, up to 100 characters. Blank is stored as `null`.
+
+Response `201`: `{ "id": 104, "type": "PITCH_FEE", "amount": 60, "spentOn": "2026-12-30", "note": "Beaton Park", "fundBalance": 440 }`. `fundBalance` is the value after the expense.
+
+More than the team fund holds gets `409` with `{ "reason": "FUND_TOO_LOW" }`, and nothing changes. Other invalid values get `400`.
+
+### `DELETE /captain/expenses/{id}`
+The amount goes back to the team fund. Response `200`: `{ "fundBalance": 500 }`. Another team's expense, or one already deleted, gets `404`.
 
 ## Not called yet (for later)
 
