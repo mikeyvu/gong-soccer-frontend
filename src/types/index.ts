@@ -254,8 +254,26 @@ export interface Payback {
 /** The filter of GET /api/captain/transactions. */
 export type MoneyFilter = 'MONEY_IN' | 'MONEY_OUT' | 'GAME_FEES' | 'REFUNDS';
 
+/** What the captain can spend the team fund on. */
+export type ExpenseType = 'PITCH_FEE' | 'EQUIPMENT';
+
+// POST /api/captain/expenses
+export interface ExpenseInput {
+  type: ExpenseType;
+  amount: number;
+  /** YYYY-MM-DD, today or earlier. */
+  spentOn: string;
+  note: string | null;
+}
+
+export interface Expense extends ExpenseInput {
+  id: number;
+  /** The team fund after the expense. */
+  fundBalance: number;
+}
+
 /** GAME_FEES covers a whole confirmed game. */
-export type MoneyKind = 'TOP_UP' | 'PLAYER_PAYBACK' | 'GAME_FEES' | 'REFUND';
+export type MoneyKind = 'TOP_UP' | 'PLAYER_PAYBACK' | ExpenseType | 'GAME_FEES' | 'REFUND';
 
 /** NO_SPOT: still on the wait list when the captain confirmed the game. */
 export type RefundReason = 'NO_SHOW' | 'WITHDREW' | 'NO_SPOT' | 'GAME_CANCELLED';
@@ -274,11 +292,11 @@ export interface Transaction {
   kind: MoneyKind;
   /** Always positive: kind says which way it went. */
   amount: number;
-  /** YYYY-MM-DD in the team's time zone. For a payback, the day the captain entered. */
+  /** YYYY-MM-DD in the team's time zone. For a payback or an expense, the day the captain entered. */
   date: string;
   /** When it was recorded. */
   occurredAt: string;
-  /** null when it covers a whole game. */
+  /** null for an expense, or when it covers a whole game. */
   playerName: string | null;
   /** The game's, for GAME_FEES and REFUND. */
   location: string | null;
@@ -286,6 +304,8 @@ export interface Transaction {
   note: string | null;
   /** For DELETE /api/captain/paybacks/{id}. */
   paybackId: number | null;
+  /** For DELETE /api/captain/expenses/{id}. */
+  expenseId: number | null;
   /** Who paid, or who got money back when a game was cancelled. Empty for the rest. */
   people: TransactionPerson[];
 }

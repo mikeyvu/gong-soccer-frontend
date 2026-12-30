@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import ListControls from "@/components/ListControls";
 import ProfileMenu from "@/components/ProfileMenu";
 import { money } from "@/lib/games";
-import { MONEY_FILTERS, moneyFilter } from "@/lib/transactions";
+import { MONEY_FILTERS, moneyFilter, returnsTo } from "@/lib/transactions";
 import { getTransactions } from "@/services/transactionService";
 import { AppScreen, Button, Card, Pagination, ScreenHeader, Skeleton } from "@/ui";
 import TransactionCard from "./components/TransactionCard";
@@ -120,7 +120,7 @@ export default function TransactionsPage() {
   } else {
     content = (
       <Card variant="dashed">
-        No transactions yet. Approved top-ups, game fees, refunds and money paid back show up here.
+        No transactions yet. Approved top-ups, expenses, game fees, refunds and money paid back show up here.
       </Card>
     );
   }
@@ -148,7 +148,7 @@ export default function TransactionsPage() {
       <div role="status" className="empty:hidden">
         {deleted && (
           <p className="m-0 rounded-tile bg-success-soft px-3.5 py-3 text-sm text-success">
-            Payment deleted. {money(deleted.amount)} is back in {deleted.playerName}'s balance and the team fund.
+            {deleted.expenseId != null ? "Expense" : "Payment"} deleted. {money(deleted.amount)} is back in {returnsTo(deleted)}.
           </p>
         )}
       </div>

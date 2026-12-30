@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { ArrowUpRight, ListOrdered } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowUpRight, ListOrdered, Plus } from "lucide-react";
+import { money } from "@/lib/games";
+import { KIND_LABEL } from "@/lib/transactions";
 import { getTeamFundBalance } from "@/services/teamService";
 import { getPendingTopUps } from "@/services/topUpService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
 import ProfileMenu from "@/components/ProfileMenu";
-import { AppScreen, CountBadge, IconTile, ListRow, ScreenHeader } from "@/ui";
+import { AppScreen, Button, Card, CountBadge, DetailsDialog, DetailsDialogTrigger, IconTile, ListRow, ScreenHeader } from "@/ui";
+import ExpenseDialog from "./components/ExpenseDialog";
 import TeamFundCard from "./components/TeamFundCard";
-import type { TeamFundBalance } from "@/types";
+import type { Expense, TeamFundBalance } from "@/types";
 
-/** Finance tab (mockup 13): team fund, link to top-up requests, link to transactions. */
+/** Finance tab (mockup 13): team fund, recording an expense, links to top-up requests and transactions. */
 export default function FinancePage() {
   const { teamId } = useParams<{ teamId: string }>();
 
@@ -25,6 +28,27 @@ export default function FinancePage() {
       .finally(() => { if (!cancelled) setFundLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  const [recording, setRecording] = useState(false);
+  // While an expense is on its way the pop-up stays, so its result is seen.
+  const [saving, setSaving] = useState(false);
+  const [recorded, setRecorded] = useState<Expense | null>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  const justRecorded = useRef(false);
+
+  function openForm(open: boolean) {
+    if (saving) return;
+    justRecorded.current = false;
+    setRecording(open);
+  }
+  function onRecorded(expense: Expense) {
+    justRecorded.current = true;
+    setSaving(false);
+    setRecording(false);
+    setRecorded(expense);
+    setFundError(false);
+    setFund((f) => ({ ...f, teamId: f?.teamId ?? Number(teamId), fundBalance: expense.fundBalance }));
+  }
 
   // Only the count is needed here: ask for one item and read the total.
   const [pendingCount, setPendingCount] = useState<number | null>(null);
@@ -49,6 +73,38 @@ export default function FinancePage() {
         error={fundError}
       />
 
+      {recorded && (
+        <div ref={notice} tabIndex={-1} role="status" className="rounded-card focus-visible:outline-none">
+          <Card className="gap-3">
+            <p className="m-0">
+              {KIND_LABEL[recorded.type]} recorded: {money(recorded.amount)}. The team fund is now {money(recorded.fundBalance)}.
+            </p>
+            <Button variant="outline" size="sm" className="self-start" asChild>
+              <Link to={`/${teamId}/finance/transactions?type=MONEY_OUT`}>See money out</Link>
+            </Button>
+          </Card>
+        </div>
+      )}
+
+      <DetailsDialog open={recording} onOpenChange={openForm}>
+        <DetailsDialogTrigger asChild>
+          <Button className="w-full">
+            <Plus aria-hidden="true" />
+            Record expense
+          </Button>
+        </DetailsDialogTrigger>
+        <ExpenseDialog
+          fundBalance={fund?.fundBalance ?? null}
+          onSavingChange={setSaving}
+          onRecorded={onRecorded}
+          onCloseAutoFocus={(event) => {
+            if (!justRecorded.current) return; // back to the button
+            event.preventDefault();
+            notice.current?.focus();
+          }}
+        />
+      </DetailsDialog>
+
       <ListRow
         to={`/${teamId}/finance/top-ups`}
         leading={
@@ -71,7 +127,7 @@ export default function FinancePage() {
           </IconTile>
         }
         title="Transaction history"
-        subtitle="Top-ups, game fees and refunds"
+        subtitle="Top-ups, expenses, game fees and refunds"
       />
     </AppScreen>
   );
