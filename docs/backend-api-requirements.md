@@ -412,6 +412,58 @@ For a payback recorded by mistake. The amount goes back to the player's balance 
 
 Response `200`: `{ "userId": 2, "balance": 45, "fundBalance": 500 }`. Another team's payback, or one already deleted, gets `404`.
 
+## 10. Transactions
+
+Decided on 2026-12-30. Captain only, and only the captain's own team. One list of the team's money, laid out like Game history.
+
+### `GET /captain/transactions?type=MONEY_IN&sort=NEWEST&from=2026-12-01&to=2026-12-31&page=0&size=5`
+
+Every parameter is optional.
+
+- `type`: without it, everything.
+
+| `type` | Entries | Team fund |
+|---|---|---|
+| `MONEY_IN` | `TOP_UP`: an approved top-up | up |
+| `MONEY_OUT` | `PLAYER_PAYBACK`: a player paid back. Expenses join later (6E). | down |
+| `GAME_FEES` | `GAME_FEES`: one per confirmed game, the total of the fees kept | no change |
+| `REFUNDS` | `REFUND`: one per player, or one per cancelled game | no change |
+
+- `sort`: `NEWEST` (default) or `OLDEST`, by `date`, then by `occurredAt`.
+- `from`, `to`: dates (`YYYY-MM-DD`), both inclusive, compared with `date`. Either one can be used alone. `from` after `to` gets `400`.
+- `page` from 0, `size` 1 to 50, default 5. Invalid values of any parameter get `400`.
+- Left out: rejected and pending top-ups, fees of games not confirmed yet, and deleted paybacks.
+
+```json
+{
+  "content": [
+    {
+      "id": "ledger-91", "kind": "PLAYER_PAYBACK", "amount": 45.00, "date": "2026-12-26",
+      "occurredAt": "2026-12-27T10:30:00+11:00", "playerName": "Sam Patel", "location": null,
+      "refundReason": null, "note": "Bank transfer", "paybackId": 91, "people": []
+    },
+    {
+      "id": "fees-51", "kind": "GAME_FEES", "amount": 15.00, "date": "2026-12-23",
+      "occurredAt": "2026-12-23T18:10:00+11:00", "playerName": null, "location": "Beaton Park",
+      "refundReason": null, "note": null, "paybackId": null,
+      "people": [
+        { "userId": 2, "name": "Sam Patel", "amount": 10.00, "noShow": false },
+        { "userId": 3, "name": "Kai Ito", "amount": 5.00, "noShow": true }
+      ]
+    }
+  ],
+  "page": 0, "size": 5, "totalElements": 12, "totalPages": 3
+}
+```
+
+- `id` is only a key for the list. `amount` is always positive; `kind` says which way it went.
+- `date` is in the team's time zone: the day the captain entered for a payback, otherwise the day of `occurredAt`. `occurredAt` is when it was recorded.
+- `playerName` is the full name, or the email without one. `null` when the entry covers a whole game.
+- `location` is the game's, for `GAME_FEES` and `REFUND`.
+- `refundReason`, for `REFUND` only: `NO_SHOW` (half the fee), `WITHDREW` (also leaving the wait list), `NO_SPOT` (still waiting when the captain confirmed) or `GAME_CANCELLED`.
+- `people`: who paid (`GAME_FEES`) or got money back (`GAME_CANCELLED`), by name. Empty for the rest.
+- `paybackId`: for `PLAYER_PAYBACK`, the id for `DELETE /captain/paybacks/{id}`.
+
 ## Not called yet (for later)
 
-The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
+The design also has equipment. The frontend doesn't call any endpoints for it yet. The request and response shapes will be added here when that screen is built.

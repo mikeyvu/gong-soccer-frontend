@@ -71,7 +71,7 @@ export default function FinancePage() {
           </IconTile>
         }
         title="Transaction history"
-        subtitle="Coming soon"
+        subtitle="Top-ups, game fees and refunds"
       />
     </AppScreen>
   );

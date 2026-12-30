@@ -94,7 +94,8 @@ export function ScreenHeader({
       )}
       <div className="min-w-0 flex-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <Display as="h1" size={size ?? (backTo ? "sm" : "md")}>
+        {/* A little smaller on the narrowest phones, so a long word isn't split */}
+        <Display as="h1" size={size ?? (backTo ? "sm" : "md")} className={backTo && "max-[359px]:!text-[27px]"}>
           {title}
         </Display>
         {subtitle && <p className="m-0 mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p>}

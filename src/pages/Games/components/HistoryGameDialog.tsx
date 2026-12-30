@@ -14,7 +14,7 @@ import {
   MemberAvatar,
   Skeleton,
 } from "@/ui";
-import DetailRow from "./DetailRow";
+import DetailRow from "@/components/DetailRow";
 import { AttendanceBadge } from "./GameBadges";
 import type { Attendance, FeeStatus, GameDetail } from "@/types";
 

@@ -21,8 +21,8 @@ import type { Payback } from "@/types";
 const money = (n: number) => formatCurrency(n, "USD");
 
 /**
- * Shown above the member list after a payback, with a way to delete a wrong one.
- * Until the Transactions screen exists this is the only place it can be deleted.
+ * Shown above the member list after a payback, with a way to delete a wrong one straight away.
+ * Later it can be deleted from Transactions.
  */
 export default function PaybackNotice({
   payback,

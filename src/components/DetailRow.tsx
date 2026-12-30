@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { IconTile } from "@/ui";
 
-/** Icon, label and value: date, location and fee in Game details and the history pop-up. */
+/** Icon, label and value: a date, place or amount in a details screen or pop-up. */
 export default function DetailRow({
   icon,
   label,

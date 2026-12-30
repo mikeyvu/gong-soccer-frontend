@@ -18,7 +18,7 @@ import {
   MemberAvatar,
   Skeleton,
 } from "@/ui";
-import DetailRow from "@/pages/Games/components/DetailRow";
+import DetailRow from "@/components/DetailRow";
 import PaybackForm from "./PaybackForm";
 import type { Payback, TeamMember } from "@/types";
 
