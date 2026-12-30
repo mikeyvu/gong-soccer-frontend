@@ -192,9 +192,7 @@ Response `200`, paginated with a zero-based `page`:
 ### `GET /captain/team/fund-balance` — captain only
 Response `200`: `{ "teamId": 33, "fundBalance": 1240 }`.
 
-**Requested fields (phase 2):** `{ "monthIn": 610, "monthOut": 285 }`
-- Totals for the current calendar month in the team's time zone, both positive numbers.
-- Shown as "In this month +$610.00" and "Out this month −$285.00" on the Finance tab. The row is hidden unless both are present.
+The Finance tab reads its totals from `GET /captain/finance` (section 12).
 
 ### `GET /captain/team/players` — captain only
 Response `200`:
@@ -482,6 +480,21 @@ More than the team fund holds gets `409` with `{ "reason": "FUND_TOO_LOW" }`, an
 
 ### `DELETE /captain/expenses/{id}`
 The amount goes back to the team fund. Response `200`: `{ "fundBalance": 500 }`. Another team's expense, or one already deleted, gets `404`.
+
+## 12. Finance dashboard
+
+### `GET /captain/finance`
+Captain only, for the captain's own team. Response `200`:
+```json
+{
+  "teamId": 33, "fundBalance": 500, "playersCredit": 350, "teamCredit": 150,
+  "totalTopUps": 800, "topUpsThisMonth": 120, "totalSpent": 300, "spentThisMonth": 60
+}
+```
+- `playersCredit`: what the team still owes its players. The balances of everyone on the member list, plus their fees on hold for games that aren't confirmed yet.
+- `teamCredit`: `fundBalance` minus `playersCredit`. Below zero when the fund no longer covers the players' credit; the card then shows a warning.
+- `totalTopUps` and `totalSpent`: all time, the sums of the `MONEY_IN` and `MONEY_OUT` entries in section 10. Money spent includes paying a player back. Deleted entries don't count.
+- `topUpsThisMonth` and `spentThisMonth`: the same for the current calendar month in the team's time zone, by the entry's `date`.
 
 ## Not called yet (for later)
 
