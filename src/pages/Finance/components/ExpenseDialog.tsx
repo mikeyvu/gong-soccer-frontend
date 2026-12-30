@@ -27,6 +27,8 @@ const TYPES: SegmentedOption<ExpenseType>[] = [
 type Props = {
   /** Null while loading or unavailable: the backend checks the fund either way. */
   fundBalance: number | null;
+  /** The part of the fund that isn't players' credit. Null like the fund. */
+  teamCredit: number | null;
   /** The pop-up can't be closed while this is true. */
   onSavingChange: (saving: boolean) => void;
   onRecorded: (expense: Expense) => void;
@@ -45,7 +47,7 @@ export default function ExpenseDialog({
 }
 
 /** Mounted only while the pop-up is open, so each opening starts empty. */
-function ExpenseForm({ fundBalance, onSavingChange, onRecorded }: Props) {
+function ExpenseForm({ fundBalance, teamCredit, onSavingChange, onRecorded }: Props) {
   const fund = fundBalance === null ? null : toCents(fundBalance);
   const [today] = useState(teamToday);
   const [type, setType] = useState<ExpenseType>("PITCH_FEE");
@@ -66,6 +68,10 @@ function ExpenseForm({ fundBalance, onSavingChange, onRecorded }: Props) {
     : null;
   const dateError = !spentOn ? "Choose a date." : spentOn > today ? "The date can't be in the future." : null;
   const valid = cents !== null && !amountError && !dateError;
+
+  // Allowed, but the captain should know: players' credit has to be there when they ask for it back
+  const free = teamCredit === null ? null : Math.max(0, toCents(teamCredit));
+  const fromPlayers = valid && free !== null ? Math.max(0, cents - free) : 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -132,6 +138,9 @@ function ExpenseForm({ fundBalance, onSavingChange, onRecorded }: Props) {
             </dd>
           </div>
         </dl>
+        <p role="status" className="m-0 text-sm font-medium text-destructive empty:hidden">
+          {fromPlayers > 0 && `This uses ${money(fromPlayers)} of players' credit.`}
+        </p>
       </DetailsDialogBody>
       {error && <p role="alert" className="m-0 shrink-0 text-sm font-medium text-destructive">{error}</p>}
       <div className="flex shrink-0 gap-3">

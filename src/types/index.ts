@@ -203,13 +203,25 @@ export interface UserBalance {
   balance: number;
 }
 
-// Shape expected from GET /api/captain/team/fund-balance (planned, not built on the backend yet)
+// Shape returned by GET /api/captain/team/fund-balance
 export interface TeamFundBalance {
   teamId: number;
   fundBalance: number;
-  // Totals for the current calendar month, both positive. Optional: the Finance tab hides the row when missing.
-  monthIn?: number;
-  monthOut?: number;
+}
+
+// Shape returned by GET /api/captain/finance
+export interface FinanceSummary {
+  teamId: number;
+  fundBalance: number;
+  /** Still owed to players: their balances plus fees on hold. */
+  playersCredit: number;
+  /** The rest of the fund. Below zero when the fund no longer covers the players' credit. */
+  teamCredit: number;
+  totalTopUps: number;
+  topUpsThisMonth: number;
+  /** Expenses and money paid back to players. */
+  totalSpent: number;
+  spentThisMonth: number;
 }
 
 // Shape returned by GET /api/captain/team/players (includes the captain)

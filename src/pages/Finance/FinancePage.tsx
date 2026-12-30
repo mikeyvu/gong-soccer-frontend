@@ -3,31 +3,34 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowUpRight, ListOrdered, Plus } from "lucide-react";
 import { money } from "@/lib/games";
 import { KIND_LABEL } from "@/lib/transactions";
-import { getTeamFundBalance } from "@/services/teamService";
+import { getFinanceSummary } from "@/services/financeService";
 import { getPendingTopUps } from "@/services/topUpService";
 import CaptainBottomNav from "@/components/CaptainBottomNav";
 import ProfileMenu from "@/components/ProfileMenu";
 import { AppScreen, Button, Card, CountBadge, DetailsDialog, DetailsDialogTrigger, IconTile, ListRow, ScreenHeader } from "@/ui";
 import ExpenseDialog from "./components/ExpenseDialog";
+import FinanceCards from "./components/FinanceCards";
 import TeamFundCard from "./components/TeamFundCard";
-import type { Expense, TeamFundBalance } from "@/types";
+import type { Expense, FinanceSummary } from "@/types";
 
-/** Finance tab (mockup 13): team fund, recording an expense, links to top-up requests and transactions. */
+/** Finance tab (mockup 13): team fund and its totals, recording an expense, links to top-up requests and transactions. */
 export default function FinancePage() {
   const { teamId } = useParams<{ teamId: string }>();
 
-  const [fund, setFund] = useState<TeamFundBalance | null>(null);
-  const [fundLoading, setFundLoading] = useState(true);
-  const [fundError, setFundError] = useState(false);
+  const [summary, setSummary] = useState<FinanceSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  // Goes up after an expense, to load the new totals
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    getTeamFundBalance()
-      .then((data) => { if (!cancelled) setFund(data); })
-      .catch(() => { if (!cancelled) setFundError(true); })
-      .finally(() => { if (!cancelled) setFundLoading(false); });
+    getFinanceSummary()
+      .then((data) => { if (!cancelled) setSummary(data); })
+      // No totals rather than old ones
+      .catch(() => { if (!cancelled) setSummary(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [version]);
 
   const [recording, setRecording] = useState(false);
   // While an expense is on its way the pop-up stays, so its result is seen.
@@ -46,8 +49,7 @@ export default function FinancePage() {
     setSaving(false);
     setRecording(false);
     setRecorded(expense);
-    setFundError(false);
-    setFund((f) => ({ ...f, teamId: f?.teamId ?? Number(teamId), fundBalance: expense.fundBalance }));
+    setVersion((v) => v + 1);
   }
 
   // Only the count is needed here: ask for one item and read the total.
@@ -65,13 +67,8 @@ export default function FinancePage() {
     <AppScreen bottomNav={<CaptainBottomNav />}>
       <ScreenHeader title="Finance" action={<ProfileMenu />} />
 
-      <TeamFundCard
-        amount={fund?.fundBalance ?? null}
-        monthIn={fund?.monthIn}
-        monthOut={fund?.monthOut}
-        loading={fundLoading}
-        error={fundError}
-      />
+      <TeamFundCard amount={summary?.fundBalance ?? null} loading={loading} error={!summary} />
+      <FinanceCards teamId={teamId} summary={summary} loading={loading} />
 
       {recorded && (
         <div ref={notice} tabIndex={-1} role="status" className="rounded-card focus-visible:outline-none">
@@ -94,7 +91,8 @@ export default function FinancePage() {
           </Button>
         </DetailsDialogTrigger>
         <ExpenseDialog
-          fundBalance={fund?.fundBalance ?? null}
+          fundBalance={summary?.fundBalance ?? null}
+          teamCredit={summary?.teamCredit ?? null}
           onSavingChange={setSaving}
           onRecorded={onRecorded}
           onCloseAutoFocus={(event) => {

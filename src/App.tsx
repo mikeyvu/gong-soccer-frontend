@@ -14,6 +14,7 @@ import { features } from "./lib/features";
 import FinancePage from "./pages/Finance/FinancePage";
 import TopUpRequestsPage from "./pages/Finance/TopUpRequestsPage";
 import TransactionsPage from "./pages/Finance/TransactionsPage";
+import TeamCreditPage from "./pages/Finance/TeamCreditPage";
 import TeamPage from "./pages/Team/TeamPage";
 import MembersPage from "./pages/Team/MembersPage";
 import EquipmentPage from "./pages/Team/EquipmentPage";
@@ -84,6 +85,7 @@ function App() {
             <Route path="finance" element={<FinancePage />} />
             <Route path="finance/top-ups" element={<TopUpRequestsPage />} />
             <Route path="finance/transactions" element={<TransactionsPage />} />
+            <Route path="finance/team-credit" element={<TeamCreditPage />} />
             <Route path="team" element={<TeamPage />} />
             <Route path="team/members" element={<MembersPage />} />
             <Route path="team/equipment" element={<EquipmentPage />} />

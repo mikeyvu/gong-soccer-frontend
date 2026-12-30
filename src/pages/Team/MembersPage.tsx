@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { getTeamPlayers } from "@/services/teamService";
 import { AppScreen, Card, Field, ScreenHeader, Skeleton } from "@/ui";
 import MemberRow from "./components/MemberRow";
@@ -9,6 +9,9 @@ import type { Payback, TeamPlayer } from "@/types";
 /** Member list (mockup 17): search, every member with their balance. Tap one for details and Pay back. */
 export default function MembersPage() {
   const { teamId } = useParams<{ teamId: string }>();
+
+  // Opened from the Players' credit card, the back arrow returns there
+  const fromFinance = useSearchParams()[0].get("from") === "finance";
 
   const [players, setPlayers] = useState<TeamPlayer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +49,7 @@ export default function MembersPage() {
 
   return (
     <AppScreen>
-      <ScreenHeader title={title} backTo={`/${teamId}/team`} backLabel="Back to team" />
+      <ScreenHeader title={title} backTo={`/${teamId}/${fromFinance ? "finance" : "team"}`} backLabel={fromFinance ? "Back to finance" : "Back to team"} />
 
       {loading ? (
         <Skeleton className="h-[240px] rounded-card" />
