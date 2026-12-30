@@ -20,7 +20,7 @@ const ROLE_HOME: Record<Role, string> = {
 };
 
 /**
- * Back target for screens shared by every role (Top up, Game history).
+ * Back target for screens shared by every role (Top up). Game history sends captains to Games instead.
  * Never hard-code a player route there (docs/build-notes.md).
  */
 export function roleHomePath(teamId: string, role: Role | undefined): string {

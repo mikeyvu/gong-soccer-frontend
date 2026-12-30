@@ -8,6 +8,7 @@ import { getCancelledGames, getPlayedGames, getUpcomingGames } from "@/services/
 import { needsConfirming } from "@/lib/games";
 import { AppScreen, Button, Card, ComingSoon, ScreenHeader, Skeleton } from "@/ui";
 import GameCard from "./components/GameCard";
+import GameHistoryRow from "./components/GameHistoryRow";
 import type { TeamGame } from "@/types";
 
 function GamesList({ teamId }: { teamId: string }) {
@@ -31,7 +32,6 @@ function GamesList({ teamId }: { teamId: string }) {
   }, []);
 
   const toConfirm = played.filter(needsConfirming);
-  const recentPlayed = played.filter((g) => !needsConfirming(g)).slice(0, 5);
 
   return (
     <>
@@ -63,16 +63,11 @@ function GamesList({ teamId }: { teamId: string }) {
       ) : (
         upcoming.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)
       )}
+      <GameHistoryRow teamId={teamId} />
       {!loading && cancelled.length > 0 && (
         <>
           <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Cancelled</h2>
           {cancelled.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
-        </>
-      )}
-      {!loading && recentPlayed.length > 0 && (
-        <>
-          <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">Played</h2>
-          {recentPlayed.map((g) => <GameCard key={g.id} game={g} to={`/${teamId}/games/${g.id}`} />)}
         </>
       )}
     </>

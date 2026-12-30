@@ -6,6 +6,7 @@ Mockup: https://claude.ai/artifact/HA5Dzkgs2KZVJwJEMboRnt
 
 ## Navigation
 
+- **Game history** (2026-12-23): players open it from Home, captains from the Games tab, and Back returns each to where they came from. This replaces the captain part of the next point for Game history.
 - **Back must follow the user's role.** Game history (screen 7) and the top-up flow (screens 5–6) are shared by players and admins. Going back must return to that role's home: Admin home (8) for admins, Player dashboard (4) for players. The mockup always goes back to the player dashboard. When building, route by the logged-in user's role (or return to the previous route), never to a hard-coded player route.
 
 ## Design system

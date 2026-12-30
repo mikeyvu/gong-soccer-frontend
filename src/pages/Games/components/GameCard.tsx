@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Card, Display, Progress } from "@/ui";
-import { fillPercent, formatGameWhen } from "@/lib/games";
+import { fillPercent, formatGameWhen, turnoutText } from "@/lib/games";
 import type { TeamGame } from "@/types";
 import { FeePendingBadge, SpotsBadge } from "./GameBadges";
 
@@ -16,12 +16,12 @@ export default function GameCard({ game, to }: { game: TeamGame; to: string }) {
           <SpotsBadge game={game} />
         </div>
         <p className="m-0 mt-1.5 text-sm text-muted-foreground">
-          {game.location} · {game.registeredCount} of {game.maxPlayers} registered
+          {game.location} · {turnoutText(game)}
         </p>
         {game.myFeeStatus === "PENDING" && (
           <div className="mt-2 flex"><FeePendingBadge game={game} /></div>
         )}
-        <Progress value={fillPercent(game)} className="mt-3" aria-label="Registered" />
+        {!game.confirmedAt && <Progress value={fillPercent(game)} className="mt-3" aria-label="Registered" />}
       </Link>
     </Card>
   );

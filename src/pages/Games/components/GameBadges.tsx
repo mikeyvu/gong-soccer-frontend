@@ -28,6 +28,6 @@ export function FeePendingBadge({ game }: { game: Pick<TeamGame, "myFeeStatus"> 
 /** A player's attendance once the captain has confirmed. */
 export function AttendanceBadge({ attendance }: { attendance: Attendance | null }) {
   if (attendance === "PLAYED") return <Badge variant="success">Played</Badge>;
-  if (attendance === "NO_SHOW") return <Badge variant="destructive">No-show</Badge>;
+  if (attendance === "NO_SHOW") return <Badge variant="destructive">No show</Badge>;
   return null;
 }

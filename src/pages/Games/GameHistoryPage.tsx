@@ -1,122 +1,146 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import ProfileMenu from "@/components/ProfileMenu";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
-import { dateTile, money } from "@/lib/games";
-import { getMyGameHistory } from "@/services/gameService";
-import { AppScreen, Badge, Button, Card, ScreenHeader, Skeleton, StatTile } from "@/ui";
-import type { GameHistoryItem } from "@/types";
+import { getGameHistory } from "@/services/gameService";
+import { AppScreen, Button, Card, Pagination, ScreenHeader, Skeleton } from "@/ui";
+import HistoryCard from "./components/HistoryCard";
+import HistoryControls, { type HistoryFilters } from "./components/HistoryControls";
+import type { GameHistoryItem, GameHistoryQuery, PageResponse } from "@/types";
 
-const OUTCOME: Record<GameHistoryItem["outcome"], { label: string; variant: "success" | "neutral" | "destructive" }> = {
-  PLAYED: { label: "Played", variant: "success" },
-  NO_SHOW: { label: "Didn't show up · half back", variant: "destructive" },
-  WITHDREW: { label: "Withdrew", variant: "neutral" },
-  CANCELLED: { label: "Cancelled · refunded", variant: "neutral" },
-};
+const FIRST: GameHistoryQuery = { sort: "NEWEST", page: 0, size: 5 };
 
-function DateTile({ iso }: { iso: string }) {
-  const { day, month } = dateTile(iso);
-  return (
-    <span aria-hidden="true" className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-tile bg-background">
-      <span className="font-display text-[22px] font-bold leading-none">{day}</span>
-      <span className="text-[11px] font-semibold uppercase text-muted-foreground">{month}</span>
-    </span>
-  );
+/** "Newest first · 6 to 10"; the position is left out when everything is on one page. */
+function positionText({ query, data }: { query: GameHistoryQuery; data: PageResponse<GameHistoryItem> }): string {
+  const order = query.sort === "OLDEST" ? "Oldest first" : "Newest first";
+  if (data.totalPages < 2 || data.content.length === 0) return order;
+  const start = data.page * data.size;
+  return `${order} · ${start + 1} to ${start + data.content.length}`;
 }
 
-/** Your game history (mockup 7), shared by players and captains. Back goes to the role's home. */
+/** Game history, shared by players (from Home) and captains (from the Games tab). */
 export default function GameHistoryPage() {
   const { teamId = "" } = useParams<{ teamId: string }>();
-  const { role } = useRole();
-  const [items, setItems] = useState<GameHistoryItem[] | null>(null);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [error, setError] = useState(false);
-  const [moreLoading, setMoreLoading] = useState(false);
-  const [moreError, setMoreError] = useState(false);
-  const [totals, setTotals] = useState<{ played: number; charged: number } | null>(null);
+  const { role, isCaptain } = useRole();
+
+  // Every change makes a new query object, and each one is loaded once.
+  const [query, setQuery] = useState(FIRST);
+  // The last answer, with the query it belongs to. It stays on screen while the next one loads.
+  const [loaded, setLoaded] = useState<{ query: GameHistoryQuery; data: PageResponse<GameHistoryItem> } | null>(null);
+  const [failed, setFailed] = useState<GameHistoryQuery | null>(null);
+  // A new key empties the date fields when the filters are cleared from the list.
+  const [controlsKey, setControlsKey] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let off = false;
-    getMyGameHistory(0)
-      .then((h) => {
+    let off = false; // a newer query took over, or the screen closed
+    getGameHistory(query)
+      .then((data) => {
         if (off) return;
-        setItems(h.content);
-        setTotalPages(h.totalPages);
-        if (typeof h.playedCount === "number" && typeof h.totalCharged === "number") {
-          setTotals({ played: h.playedCount, charged: h.totalCharged });
+        // Past the end, because the list got shorter meanwhile: go to the last page there is.
+        if (data.content.length === 0 && query.page > 0 && data.totalPages > 0) {
+          setQuery({ ...query, page: data.totalPages - 1 });
+        } else {
+          setLoaded({ query, data });
         }
       })
-      .catch(() => { if (!off) setError(true); });
+      .catch(() => {
+        if (off) return;
+        setLoaded(null);
+        setFailed(query);
+      });
     return () => { off = true; };
-  }, []);
+  }, [query]);
 
-  async function loadMore() {
-    setMoreLoading(true);
-    setMoreError(false);
-    try {
-      const h = await getMyGameHistory(page + 1);
-      setItems((prev) => [...(prev ?? []), ...h.content]);
-      setPage(h.page);
-      setTotalPages(h.totalPages);
-    } catch {
-      setMoreError(true);
-    } finally {
-      setMoreLoading(false);
-    }
+  // Each new page starts at its first card.
+  useLayoutEffect(() => { list.current?.scrollTo(0, 0); }, [loaded]);
+
+  const change = (filters: Partial<HistoryFilters>) => setQuery((q) => ({ ...q, ...filters, page: 0 }));
+
+  // These two buttons disappear when clicked, so the focus moves to the list.
+  function retry() {
+    setQuery({ ...query });
+    list.current?.focus();
+  }
+  function clearFilters() {
+    change({ outcome: undefined, from: undefined, to: undefined });
+    setControlsKey((k) => k + 1);
+    list.current?.focus();
   }
 
-  // All-time totals from the API; if they're missing, total the pages loaded so far.
-  // No-shows don't count as played, but the half they kept counts as spent.
-  const playedCount = totals?.played ?? (items?.filter((i) => i.outcome === "PLAYED").length ?? 0);
-  const spent = totals?.charged ?? (items ?? []).reduce((s, i) => s + i.charged, 0);
+  const error = failed === query;
+  const busy = !error && loaded?.query !== query;
+  const total = loaded?.data.totalElements ?? 0;
+  const filtered = !!(loaded?.query.outcome || loaded?.query.from || loaded?.query.to);
+
+  let content: React.ReactNode;
+  if (error) {
+    content = (
+      <Card className="items-start">
+        <p role="alert" className="m-0 text-destructive">Couldn't load your games. Please try again.</p>
+        <Button variant="outline" size="sm" onClick={retry}>Try again</Button>
+      </Card>
+    );
+  } else if (!loaded) {
+    content = (
+      <div role="status" aria-label="Loading games" className="flex flex-col gap-2.5">
+        {Array.from({ length: FIRST.size }, (_, i) => <Skeleton key={i} className="h-[104px] rounded-card bg-card" />)}
+      </div>
+    );
+  } else if (loaded.data.content.length > 0) {
+    content = (
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {loaded.data.content.map((item) => <li key={item.gameId}><HistoryCard item={item} /></li>)}
+      </ul>
+    );
+  } else if (filtered) {
+    content = (
+      <Card variant="dashed" className="items-start">
+        <p className="m-0">No games match.</p>
+        <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
+      </Card>
+    );
+  } else {
+    content = (
+      <Card variant="dashed">
+        {isCaptain
+          ? "No games yet. Your team's games show up here once they've started."
+          : "No games yet. Games you sign up for show up here once they've started."}
+      </Card>
+    );
+  }
 
   return (
-    <AppScreen>
-      <ScreenHeader title="Your history" backTo={roleHomePath(teamId, role)} backLabel="Back to home" />
-      {error ? (
-        <Card variant="dashed"><p role="alert" className="m-0 text-destructive">Couldn't load your history. Please try again.</p></Card>
-      ) : !items ? (
-        <Skeleton className="h-[300px] rounded-card" />
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-2.5">
-            <StatTile onPitch value={playedCount} label="Games played" />
-            <StatTile value={money(spent).replace(/\.00$/, "")} label="Spent on games" />
-          </div>
-          <h2 className="m-0 mt-2 text-[13px] font-medium text-muted-foreground">All games</h2>
-          {items.length === 0 ? (
-            <Card variant="dashed">No games yet. Games you sign up for show up here once they're played.</Card>
-          ) : (
-            <Card className="gap-0 py-1">
-              <ul className="m-0 list-none p-0">
-                {items.map((i) => (
-                  <li key={i.gameId} className="flex items-center gap-3.5 border-b border-muted py-3 last:border-b-0">
-                    <DateTile iso={i.startsAt} />
-                    <div className="min-w-0 flex-1">
-                      <p className="m-0 truncate font-semibold">{i.location.split(",")[0]}</p>
-                      <span className="mt-1 flex flex-wrap gap-1.5">
-                        <Badge variant={OUTCOME[i.outcome].variant} className="h-auto min-h-[26px] max-w-full whitespace-normal">{OUTCOME[i.outcome].label}</Badge>
-                        {i.feeStatus === "PENDING" && <Badge variant="warning">Fee pending</Badge>}
-                      </span>
-                    </div>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-semibold tabular-nums">{i.charged ? `−${money(i.charged)}` : "$0.00"}</span>
-                      {i.feeStatus === "PENDING" && <span className="block text-[12px] text-muted-foreground">until confirmed</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+    <AppScreen fill>
+      <ScreenHeader
+        title="Game history"
+        backTo={isCaptain ? `/${teamId}/games` : roleHomePath(teamId, role)}
+        backLabel={isCaptain ? "Back to games" : "Back to home"}
+        action={<ProfileMenu />}
+      />
+      <HistoryControls key={controlsKey} filters={query} onChange={change} isCaptain={isCaptain}>
+        <p aria-live="polite" className="m-0 text-sm leading-snug text-muted-foreground">
+          {loaded && (
+            <>
+              <span className="block text-[15px] font-semibold text-foreground">{total} {total === 1 ? "game" : "games"}</span>
+              {positionText(loaded)}
+            </>
           )}
-          {page + 1 < totalPages && (
-            <Button variant="outline" className="w-full" disabled={moreLoading} onClick={loadMore}>
-              {moreLoading ? "Loading…" : "Show older games"}
-            </Button>
-          )}
-          {moreError && <p role="alert" className="m-0 text-sm text-destructive">Couldn't load more. Please try again.</p>}
-        </>
-      )}
+        </p>
+      </HistoryControls>
+      {/* The cards scroll in here, not the screen, so the page buttons stay in view. tabIndex lets the keyboard scroll it. */}
+      <div
+        ref={list}
+        role="region"
+        aria-label="Games"
+        aria-busy={busy}
+        tabIndex={0}
+        className="min-h-40 flex-[1_1_0px] overflow-y-auto rounded-hero border border-border bg-muted p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {content}
+      </div>
+      <Pagination page={query.page} totalPages={loaded?.data.totalPages ?? 0} onChange={(page) => setQuery((q) => ({ ...q, page }))} label="Pages of games" />
     </AppScreen>
   );
 }

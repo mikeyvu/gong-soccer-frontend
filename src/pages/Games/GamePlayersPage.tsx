@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { formatDayMonth, formatGameWhen, playerName } from "@/lib/games";
+import { attendanceText, countAttendance, formatDayMonth, formatGameWhen, playerName } from "@/lib/games";
 import { resolveAssetUrl } from "@/lib/utils";
 import { getGame } from "@/services/gameService";
 import { AppScreen, Badge, Card, MemberAvatar, ScreenHeader, Skeleton } from "@/ui";
@@ -24,6 +24,7 @@ export default function GamePlayersPage() {
     return () => { off = true; };
   }, [gameId]);
 
+  const turnout = countAttendance(game?.players ?? []);
   const myId = auth.user?.id;
   const you = (userId: number) => (myId != null && String(userId) === String(myId) ? " (you)" : "");
 
@@ -43,7 +44,7 @@ export default function GamePlayersPage() {
         <>
           <h2 className="m-0 mt-1 flex items-center gap-2 text-[15px] font-semibold">
             Attendance{" "}
-            <Badge variant="success">{game.players.filter((p) => p.attendance === "PLAYED").length} played</Badge>
+            <Badge variant="success">{attendanceText(turnout.played, turnout.noShows)}</Badge>
           </h2>
           {game.players.length ? (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">

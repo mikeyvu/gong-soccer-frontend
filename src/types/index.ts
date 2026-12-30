@@ -42,11 +42,20 @@ export interface ActiveWorkspaceState {
 
 export interface UserProfile {
   id: string;
-  fullName: string;
+  /** null: no name on the account. Missing: signed in before login sent it (AuthContext then asks once). */
+  fullName?: string | null;
   email: string;
   phone?: string;
   dateOfBirth?: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
+}
+
+// GET /api/user/profile
+export interface UserProfileSummary {
+  id: number;
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
 }
 
 export interface AuthState {
@@ -91,6 +100,8 @@ export interface TeamGame {
   myFeeStatus: FeeStatus;
   /** When the captain confirmed the players. A PLAYED game with null still needs confirming. */
   confirmedAt: string | null;
+  /** How many people played. null until the captain confirms; missing on older backends. */
+  playedCount?: number | null;
 }
 
 export interface GamePlayer {
@@ -147,17 +158,37 @@ export interface WithdrawResult {
   balance: number;
 }
 
-// GET /api/user/games/history: a PageResponse of these, plus all-time totals (GameHistoryPage)
+/** NOT_JOINED: a team game the captain had no spot in. Players never get these. */
+export type GameHistoryOutcome = Attendance | 'NOT_JOINED';
+
+// GET /api/games/history returns a PageResponse of these
 export interface GameHistoryItem {
   gameId: number;
   startsAt: string;
   location: string;
   fee: number;
-  outcome: 'PLAYED' | 'NO_SHOW' | 'WITHDREW' | 'CANCELLED';
-  /** What the player has paid and not had back. */
+  /** A game the captain hasn't confirmed yet counts as PLAYED. */
+  outcome: GameHistoryOutcome;
+  /** What the caller has paid and not had back. 0 for NOT_JOINED. */
   charged: number;
-  /** PENDING until the captain confirms who played. */
+  /** PENDING until the captain confirms who played. NONE for NOT_JOINED. */
   feeStatus: FeeStatus;
+  /** null until the captain confirms who played. */
+  confirmedAt: string | null;
+  registeredCount: number;
+  /** null until the captain confirms who played. */
+  playedCount: number | null;
+}
+
+// The query of GET /api/games/history. Everything is optional there; a missing outcome means all games.
+export interface GameHistoryQuery {
+  outcome?: GameHistoryOutcome;
+  sort: 'NEWEST' | 'OLDEST';
+  /** YYYY-MM-DD in the team's time zone, inclusive. */
+  from?: string;
+  to?: string;
+  page: number;
+  size: number;
 }
 
 export interface FinanceBalance {
@@ -223,12 +254,4 @@ export interface PageResponse<T> {
   size: number;
   totalElements: number;
   totalPages: number;
-}
-
-// GET /api/user/games/history?page=&size=
-export interface GameHistoryPage extends PageResponse<GameHistoryItem> {
-  /** Games the caller played, across all pages (no seasons yet, so all-time). */
-  playedCount?: number;
-  /** Fees kept, no-shows included. */
-  totalCharged?: number;
 }

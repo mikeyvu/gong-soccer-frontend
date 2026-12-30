@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, FormMessage, UnavailableButton } from "@/ui";
 import { gameConflictReason, registerForGame, withdrawFromGame } from "@/services/gameService";
-import { cannotAfford, isFull, LOW_BALANCE_REASON, money, noShowSplit } from "@/lib/games";
+import { cannotAfford, isFull, LOW_BALANCE_REASON, money, playedFeeNote } from "@/lib/games";
 import type { Attendance, TeamGame } from "@/types";
 
 export interface RegistrationChange {
@@ -24,21 +24,6 @@ function errorMessage(err: unknown, game: TeamGame): string {
     default:
       return "Something went wrong. Please try again.";
   }
-}
-
-/** What happened to the caller's fee for a played game, or null when they had nothing to do with it. */
-function playedNote(game: TeamGame, attendance: Attendance | null | undefined): string | null {
-  const fee = money(game.fee);
-  if (game.myFeeStatus === "PENDING") {
-    return `Your ${fee} fee is pending until the captain confirms who played. You keep paying the full fee if you played; if you didn't show up, half comes back.`;
-  }
-  if (game.myFeeStatus !== "FINAL") return null;
-  if (attendance === "NO_SHOW") {
-    const { kept, back } = noShowSplit(game.fee);
-    return `You were marked as not showing up. ${money(kept)} of the fee was kept and ${money(back)} went back to your balance.`;
-  }
-  if (attendance === "PLAYED") return `You played. Your ${fee} fee is final.`;
-  return "Your fee for this game is settled.";
 }
 
 /**
@@ -71,7 +56,7 @@ export default function RegistrationPanel({
     return <p className="m-0 text-sm text-muted-foreground">This game was cancelled. Any fee held for it went back to your balance.</p>;
   }
   if (game.status !== "SCHEDULED") {
-    const note = playedNote(game, myAttendance);
+    const note = playedFeeNote(game.fee, game.myFeeStatus, myAttendance);
     return note && !compact ? <p className="m-0 text-sm text-muted-foreground">{note}</p> : null;
   }
 

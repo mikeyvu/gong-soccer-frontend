@@ -47,8 +47,18 @@ export { Field, type FieldProps } from "./Field"
 export { ParticipantStatusBadge, CountBadge, MemberAvatar, initials } from "./Status"
 export { ListRow, IconTile, type ListRowProps } from "./ListRow"
 export { AlertDialogContent, AlertDialogBody } from "./Dialog"
+export {
+  DetailsDialog,
+  DetailsDialogTrigger,
+  DetailsDialogContent,
+  DetailsDialogBody,
+  DetailsDialogTitle,
+  DetailsDialogDescription,
+  DetailsDialogClose,
+} from "./DetailsDialog"
 export { AppScreen, ScreenHeader, BottomNav, type NavItem } from "./Layout"
 export { StatTile, Amount, Segmented, type SegmentedOption } from "./Data"
 export { BrandMark, AuthScreen, FormMessage } from "./Brand"
+export { Pagination } from "./Pagination"
 export { ComingSoon } from "./ComingSoon"
 export { UnavailableButton } from "./UnavailableButton"
