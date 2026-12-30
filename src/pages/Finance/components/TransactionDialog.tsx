@@ -3,8 +3,9 @@ import { isAxiosError } from "axios";
 import { CalendarDays, CircleHelp, Clock, MapPin, NotebookPen, User, Wallet } from "lucide-react";
 import DetailRow from "@/components/DetailRow";
 import { attendanceText, formatDate, formatGameWhen, formatGameWhenLong, money } from "@/lib/games";
-import { KIND_LABEL, REASON_LABEL, transactionNote } from "@/lib/transactions";
+import { isMoneyOut, KIND_LABEL, REASON_LABEL, returnsTo, transactionNote } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
+import { deleteExpense } from "@/services/expenseService";
 import { deletePayback } from "@/services/teamService";
 import {
   Badge,
@@ -47,8 +48,8 @@ function People({ transaction: { id, kind, people } }: { transaction: Transactio
   );
 }
 
-/** Deletes a wrong payback, after asking once more in the same place. */
-function DeletePayback({
+/** Deletes a wrong payback or expense, after asking once more in the same place. */
+function DeleteEntry({
   transaction,
   deleting,
   onDeleting,
@@ -59,6 +60,7 @@ function DeletePayback({
   onDeleting: (deleting: boolean) => void;
   onDeleted: () => void;
 }) {
+  const what = transaction.expenseId != null ? "expense" : "payment";
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
@@ -67,11 +69,12 @@ function DeletePayback({
   useEffect(() => { if (asking) question.current?.focus(); }, [asking]);
 
   async function remove() {
-    if (deleting || transaction.paybackId == null) return;
+    if (deleting) return;
     onDeleting(true);
     setError(false);
     try {
-      await deletePayback(transaction.paybackId);
+      if (transaction.expenseId != null) await deleteExpense(transaction.expenseId);
+      else if (transaction.paybackId != null) await deletePayback(transaction.paybackId);
       onDeleted();
     } catch (err) {
       // Already deleted somewhere else: the same result.
@@ -85,15 +88,15 @@ function DeletePayback({
   if (!asking) {
     return (
       <Button variant="outline" className="w-full shrink-0 text-destructive" onClick={() => setAsking(true)}>
-        Delete this payment
+        Delete this {what}
       </Button>
     );
   }
   return (
     <div className="flex shrink-0 flex-col gap-3 rounded-tile bg-destructive-soft p-3.5">
       <p ref={question} tabIndex={-1} className="m-0 text-sm focus-visible:outline-none">
-        <strong className="block">Delete this payment?</strong>
-        {money(transaction.amount)} goes back to {transaction.playerName}'s balance and the team fund.
+        <strong className="block">Delete this {what}?</strong>
+        {money(transaction.amount)} goes back to {returnsTo(transaction)}.
       </p>
       {error && <p role="alert" className="m-0 text-sm font-medium text-destructive">Couldn't delete it. Please try again.</p>}
       <div className="grid grid-cols-2 gap-2">
@@ -116,7 +119,7 @@ export default function TransactionDialog({
   onDeleting: (deleting: boolean) => void;
   onDeleted: () => void;
 }) {
-  const payback = t.kind === "PLAYER_PAYBACK";
+  const byHand = isMoneyOut(t);
   return (
     <DetailsDialogContent>
       <DetailsDialogTitle>{KIND_LABEL[t.kind]}</DetailsDialogTitle>
@@ -130,16 +133,16 @@ export default function TransactionDialog({
           <DetailRow
             compact
             icon={<CalendarDays />}
-            label={payback ? "Date paid" : "Date and time"}
-            value={payback ? formatDate(t.date) : formatGameWhenLong(t.occurredAt)}
+            label={byHand ? "Date paid" : "Date and time"}
+            value={byHand ? formatDate(t.date) : formatGameWhenLong(t.occurredAt)}
           />
-          {payback && <DetailRow compact icon={<Clock />} label="Recorded" value={formatGameWhen(t.occurredAt)} />}
+          {byHand && <DetailRow compact icon={<Clock />} label="Recorded" value={formatGameWhen(t.occurredAt)} />}
           {t.note && <DetailRow compact icon={<NotebookPen />} label="Note" value={<span className="break-words">{t.note}</span>} />}
         </div>
         {t.people.length > 0 && <People transaction={t} />}
         <p className="m-0 shrink-0 rounded-tile bg-background px-3.5 py-3 text-sm">{transactionNote(t)}</p>
-        {t.paybackId != null && (
-          <DeletePayback transaction={t} deleting={deleting} onDeleting={onDeleting} onDeleted={onDeleted} />
+        {byHand && (
+          <DeleteEntry transaction={t} deleting={deleting} onDeleting={onDeleting} onDeleted={onDeleted} />
         )}
       </DetailsDialogBody>
       <DetailsDialogClose disabled={deleting} className="w-full shrink-0">Close</DetailsDialogClose>

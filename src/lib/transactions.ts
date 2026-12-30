@@ -15,6 +15,8 @@ export const moneyFilter = (text: string | null): MoneyFilter | undefined =>
 export const KIND_LABEL: Record<MoneyKind, string> = {
   TOP_UP: "Top-up",
   PLAYER_PAYBACK: "Paid back",
+  PITCH_FEE: "Pitch fee",
+  EQUIPMENT: "Equipment",
   GAME_FEES: "Game fees",
   REFUND: "Refund",
 };
@@ -26,20 +28,32 @@ export const REASON_LABEL: Record<RefundReason, string> = {
   GAME_CANCELLED: "Game cancelled",
 };
 
-/** The player, or the place when it covers a whole game. */
-export const transactionSubject = (t: Transaction) => t.playerName ?? t.location ?? "Game";
+/** Money leaving the team fund. The captain recorded these by hand, so they can also delete them. */
+export const isMoneyOut = (t: Transaction) => t.paybackId != null || t.expenseId != null;
 
-/** A payback has the day the captain entered, without a time. The rest show when they happened. */
-export const transactionWhen = (t: Transaction) =>
-  t.kind === "PLAYER_PAYBACK" ? formatDate(t.date) : formatGameWhen(t.occurredAt);
+/** "Top-up · Sam Patel": the player, the place of a whole game, or an expense's note if it has one. */
+export function transactionTitle(t: Transaction): string {
+  const subject = t.expenseId != null ? t.note : (t.playerName ?? t.location);
+  return subject ? `${KIND_LABEL[t.kind]} · ${subject}` : KIND_LABEL[t.kind];
+}
 
-/** What it did to the player's balance and the team fund. Only top-ups and paybacks move the fund. */
+/** Money out has the day the captain entered, without a time. The rest show when they happened. */
+export const transactionWhen = (t: Transaction) => (isMoneyOut(t) ? formatDate(t.date) : formatGameWhen(t.occurredAt));
+
+/** Where the money of a deleted entry goes: "$20.00 goes back to Sam's balance and the team fund." */
+export const returnsTo = (t: Transaction) =>
+  t.expenseId != null ? "the team fund" : `${t.playerName}'s balance and the team fund`;
+
+/** What it did to the player's balance and the team fund. Only money in and money out move the fund. */
 export function transactionNote(t: Transaction): string {
   switch (t.kind) {
     case "TOP_UP":
       return "The player's balance and the team fund both went up.";
     case "PLAYER_PAYBACK":
       return "The player's balance and the team fund both went down.";
+    case "PITCH_FEE":
+    case "EQUIPMENT":
+      return "The team fund went down. Nobody's balance changed.";
     case "GAME_FEES":
       return `${money(t.amount)} of the players' credit became the team's credit. The team fund didn't change.`;
     case "REFUND":
