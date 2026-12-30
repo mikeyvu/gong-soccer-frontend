@@ -85,7 +85,7 @@ Rules:
 | Back, Withdraw, Decline | `Button variant="outline"` |
 | Action the user can't take yet (says why) | `UnavailableButton reason=…` (`aria-disabled` + tooltip on hover, focus or tap) |
 | Cancel game, delete | `Button variant="destructive"` inside an `AlertDialog` confirm: everything above the buttons in `AlertDialogBody`, which scrolls when it doesn't fit |
-| Details over a list, nothing to confirm | `DetailsDialog`: closes with its button, Escape or a tap outside, and focus goes back to its trigger. Details in `DetailsDialogBody`, which scrolls |
+| Details over a list, nothing to confirm | `DetailsDialog`: closes with its button, Escape or a tap outside, and focus goes back to its trigger. Details in `DetailsDialogBody`, which scrolls. Pass `open`/`onOpenChange` only to stop it closing, e.g. while saving |
 | Pages of a list | `Pagination page totalPages onChange` (zero-based; hides itself for one page, shortens to "1 … 5 … 12") |
 | Icon-only | `Button size="icon" variant="outline" aria-label=…`. One that opens a filter also gets `aria-expanded`, and a volt fill while its filter is in use |
 | Content block | `Card` + `CardHeader` / `CardTitle` / `CardContent` / `CardFooter` |

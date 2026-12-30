@@ -21,8 +21,22 @@ import { AlertDialogBody } from "./Dialog"
  *
  * To confirm something hard to undo, use AlertDialog instead.
  */
-export function DetailsDialog({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = React.useState(false)
+export function DetailsDialog({
+  children,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  children: React.ReactNode
+  /** Only needed when the screen decides when it may close, e.g. not while saving. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const [ownOpen, setOwnOpen] = React.useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next)
+    onOpenChange?.(next)
+  }
   return (
     <CloseContext.Provider value={() => setOpen(false)}>
       <AlertDialog open={open} onOpenChange={setOpen}>

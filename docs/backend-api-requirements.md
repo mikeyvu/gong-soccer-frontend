@@ -372,6 +372,46 @@ Every parameter is optional.
 - `confirmedAt` and `playedCount` are `null` until the captain confirms. `registeredCount` is the same number as in `GET /games`.
 - `totalElements` and `totalPages` count the games that match the filters.
 
+## 9. Member details and paying a player back (Planned, task 6P)
+
+Decided on 2026-12-27. Captain only, and only for members of the captain's own team. A payback records real money the captain has returned to a player: the player's balance and the team fund both go down by the same amount. The app moves no real money.
+
+### `GET /captain/team/players` gains `heldAmount`
+- `"heldAmount"`: the total of the player's pending game fees (already taken from `balance`, not final yet). `0` when there are none.
+
+### `GET /captain/team/players/{userId}`
+```json
+{
+  "userId": 2, "email": "sam@email.com", "fullName": "Sam Patel", "phone": "0400000017",
+  "dateOfBirth": "1993-09-30", "avatarUrl": null, "balance": 45, "heldAmount": 10, "role": "PLAYER"
+}
+```
+- `fullName`, `phone`, `dateOfBirth` and `avatarUrl` are `null` when missing.
+- `phone` and `dateOfBirth` are only in this response, never in the list.
+- Someone who is not in the captain's team gets `404`.
+
+### `POST /captain/team/players/{userId}/paybacks`
+Request: `{ "amount": 45, "paidOn": "2026-12-27", "note": "Left the team, bank transfer" }`
+- `amount`: above 0, at most 2 decimal places.
+- `paidOn`: optional, defaults to today in the team's time zone. A later date gets `400`.
+- `note`: optional, up to 100 characters. Blank is stored as `null`.
+
+Response `201`: `{ "id": 91, "userId": 2, "amount": 45, "paidOn": "2026-12-27", "note": "Left the team, bank transfer", "balance": 0, "fundBalance": 455 }`. `balance` and `fundBalance` are the values after the payback.
+
+`409` with a `reason`, and nothing changes:
+
+| `reason` | When |
+|---|---|
+| `BALANCE_TOO_LOW` | The amount is more than the player's balance. Held fees don't count. |
+| `FUND_TOO_LOW` | The amount is more than the team fund. |
+
+Other invalid values get `400`. Someone who is not in the captain's team gets `404`.
+
+### `DELETE /captain/paybacks/{id}`
+For a payback recorded by mistake. The amount goes back to the player's balance and the team fund. Works even if the player has left the team since.
+
+Response `200`: `{ "userId": 2, "balance": 45, "fundBalance": 500 }`. Another team's payback, or one already deleted, gets `404`.
+
 ## Not called yet (for later)
 
 The design also has transaction history and equipment. The frontend doesn't call any endpoints for these yet. Their request and response shapes will be added here when those screens are built.
