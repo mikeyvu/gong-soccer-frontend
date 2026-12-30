@@ -1,15 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import ListControls from "@/components/ListControls";
 import ProfileMenu from "@/components/ProfileMenu";
 import { useRole } from "@/hooks/useRole";
 import { roleHomePath } from "@/lib/routes";
 import { getGameHistory } from "@/services/gameService";
-import { AppScreen, Button, Card, Pagination, ScreenHeader, Skeleton } from "@/ui";
+import { AppScreen, Button, Card, Pagination, ScreenHeader, Skeleton, type SegmentedOption } from "@/ui";
 import HistoryCard from "./components/HistoryCard";
-import HistoryControls, { type HistoryFilters } from "./components/HistoryControls";
-import type { GameHistoryItem, GameHistoryQuery, PageResponse } from "@/types";
+import type { GameHistoryItem, GameHistoryOutcome, GameHistoryQuery, PageResponse } from "@/types";
 
 const FIRST: GameHistoryQuery = { sort: "NEWEST", page: 0, size: 5 };
+
+const PLAYER_OPTIONS: SegmentedOption<GameHistoryOutcome>[] = [
+  { value: "PLAYED", label: "Played" },
+  { value: "NO_SHOW", label: "No show" },
+];
+const CAPTAIN_OPTIONS: SegmentedOption<GameHistoryOutcome>[] = [...PLAYER_OPTIONS, { value: "NOT_JOINED", label: "Didn't join" }];
 
 /** "Newest first · 6 to 10"; the position is left out when everything is on one page. */
 function positionText({ query, data }: { query: GameHistoryQuery; data: PageResponse<GameHistoryItem> }): string {
@@ -56,7 +62,7 @@ export default function GameHistoryPage() {
   // Each new page starts at its first card.
   useLayoutEffect(() => { list.current?.scrollTo(0, 0); }, [loaded]);
 
-  const change = (filters: Partial<HistoryFilters>) => setQuery((q) => ({ ...q, ...filters, page: 0 }));
+  const change = (filters: Partial<Omit<GameHistoryQuery, "page" | "size">>) => setQuery((q) => ({ ...q, ...filters, page: 0 }));
 
   // These two buttons disappear when clicked, so the focus moves to the list.
   function retry() {
@@ -119,7 +125,14 @@ export default function GameHistoryPage() {
         backLabel={isCaptain ? "Back to games" : "Back to home"}
         action={<ProfileMenu />}
       />
-      <HistoryControls key={controlsKey} filters={query} onChange={change} isCaptain={isCaptain}>
+      <ListControls
+        key={controlsKey}
+        options={isCaptain ? CAPTAIN_OPTIONS : PLAYER_OPTIONS}
+        filter={query.outcome}
+        onFilter={(outcome) => change({ outcome })}
+        range={query}
+        onRange={change}
+      >
         <p aria-live="polite" className="m-0 text-sm leading-snug text-muted-foreground">
           {loaded && (
             <>
@@ -128,7 +141,7 @@ export default function GameHistoryPage() {
             </>
           )}
         </p>
-      </HistoryControls>
+      </ListControls>
       {/* The cards scroll in here, not the screen, so the page buttons stay in view. tabIndex lets the keyboard scroll it. */}
       <div
         ref={list}

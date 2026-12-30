@@ -10,7 +10,7 @@ import { getGame } from "@/services/gameService";
 import { getUserBalance } from "@/services/profileService";
 import { AppScreen, Button, Card, CardTitle, Display, FormMessage, ListRow, MemberAvatar, Progress, ScreenHeader, Skeleton } from "@/ui";
 import CancelGameDialog from "./components/CancelGameDialog";
-import DetailRow from "./components/DetailRow";
+import DetailRow from "@/components/DetailRow";
 import RegistrationPanel, { type RegistrationChange } from "./components/RegistrationPanel";
 import { AttendanceBadge, FeePendingBadge, MyStatusBadge } from "./components/GameBadges";
 import type { GameDetail } from "@/types";

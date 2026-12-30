@@ -3,17 +3,13 @@ import { ArrowDownUp, CalendarDays, Funnel, X } from "lucide-react";
 import { formatDate } from "@/lib/games";
 import { cn } from "@/lib/utils";
 import { Button, Card, Field, Segmented, type SegmentedOption } from "@/ui";
-import type { GameHistoryOutcome, GameHistoryQuery } from "@/types";
 
-export type HistoryFilters = Pick<GameHistoryQuery, "outcome" | "sort" | "from" | "to">;
-
-type OutcomeChoice = "ALL" | GameHistoryOutcome;
-const PLAYER_OPTIONS: SegmentedOption<OutcomeChoice>[] = [
-  { value: "ALL", label: "All" },
-  { value: "PLAYED", label: "Played" },
-  { value: "NO_SHOW", label: "No show" },
-];
-const CAPTAIN_OPTIONS: SegmentedOption<OutcomeChoice>[] = [...PLAYER_OPTIONS, { value: "NOT_JOINED", label: "Didn't join" }];
+/** Sort and dates (YYYY-MM-DD, inclusive) of a list. */
+export interface ListRange {
+  sort: "NEWEST" | "OLDEST";
+  from?: string;
+  to?: string;
+}
 
 // Typing a year by hand passes through 0002, 0020 and 0202 on the way to 2026: not a date to search for yet.
 const finished = (date: string) => (date >= "1900" ? date : undefined);
@@ -39,16 +35,25 @@ function IconButton({ active, className, ...props }: React.ComponentProps<typeof
   );
 }
 
-/** The top of Game history: the summary, the date, sort and filter icons, their panels, and a tag for each choice. */
-export default function HistoryControls({
-  filters,
-  onChange,
-  isCaptain,
+/**
+ * The top of Game history and Transactions: the summary, the date, sort and filter icons, their panels, and a tag
+ * for each choice.
+ */
+export default function ListControls<T extends string>({
+  options,
+  filter,
+  onFilter,
+  range,
+  onRange,
   children,
 }: {
-  filters: HistoryFilters;
-  onChange: (change: Partial<HistoryFilters>) => void;
-  isCaptain: boolean;
+  /** The filter's choices. "All" is added in front. */
+  options: SegmentedOption<T>[];
+  /** Undefined for all. */
+  filter: T | undefined;
+  onFilter: (filter: T | undefined) => void;
+  range: ListRange;
+  onRange: (change: Partial<ListRange>) => void;
   /** The summary beside the icons. */
   children: React.ReactNode;
 }) {
@@ -58,18 +63,18 @@ export default function HistoryControls({
   const dateButton = useRef<HTMLButtonElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
 
-  const options = isCaptain ? CAPTAIN_OPTIONS : PLAYER_OPTIONS;
-  const outcomeLabel = filters.outcome && options.find((o) => o.value === filters.outcome)?.label;
-  const range = rangeText(filters.from, filters.to);
-  const oldest = filters.sort === "OLDEST";
+  const choices: SegmentedOption<T | "ALL">[] = [{ value: "ALL", label: "All" }, ...options];
+  const filterLabel = filter && options.find((o) => o.value === filter)?.label;
+  const dateText = rangeText(range.from, range.to);
+  const oldest = range.sort === "OLDEST";
   const backwards = (from?: string, to?: string) => !!from && !!to && to < from;
 
   function changeDates(next: { from: string; to: string }) {
     setDates(next);
     const from = finished(next.from);
     const to = finished(next.to);
-    if (backwards(from, to) || (from === filters.from && to === filters.to)) return;
-    onChange({ from, to });
+    if (backwards(from, to) || (from === range.from && to === range.to)) return;
+    onRange({ from, to });
   }
 
   const toggle = (name: "date" | "filter") => setPanel((p) => (p === name ? null : name));
@@ -80,11 +85,11 @@ export default function HistoryControls({
         <div className="min-w-0 flex-1">{children}</div>
         <IconButton
           ref={dateButton}
-          active={!!range}
-          aria-label={range ? `Date range: ${range}` : "Date range"}
+          active={!!dateText}
+          aria-label={dateText ? `Date range: ${dateText}` : "Date range"}
           title="Date range"
           aria-expanded={panel === "date"}
-          aria-controls={panel === "date" ? "history-dates" : undefined}
+          aria-controls={panel === "date" ? "list-dates" : undefined}
           onClick={() => toggle("date")}
         >
           <CalendarDays aria-hidden="true" />
@@ -93,17 +98,17 @@ export default function HistoryControls({
           active={oldest}
           aria-label={oldest ? "Sort: oldest first. Switch to newest first" : "Sort: newest first. Switch to oldest first"}
           title={oldest ? "Oldest first" : "Newest first"}
-          onClick={() => onChange({ sort: oldest ? "NEWEST" : "OLDEST" })}
+          onClick={() => onRange({ sort: oldest ? "NEWEST" : "OLDEST" })}
         >
           <ArrowDownUp aria-hidden="true" />
         </IconButton>
         <IconButton
           ref={filterButton}
-          active={!!outcomeLabel}
-          aria-label={outcomeLabel ? `Filter: ${outcomeLabel}` : "Filter"}
+          active={!!filterLabel}
+          aria-label={filterLabel ? `Filter: ${filterLabel}` : "Filter"}
           title="Filter"
           aria-expanded={panel === "filter"}
-          aria-controls={panel === "filter" ? "history-filter" : undefined}
+          aria-controls={panel === "filter" ? "list-filter" : undefined}
           onClick={() => toggle("filter")}
         >
           <Funnel aria-hidden="true" />
@@ -111,7 +116,7 @@ export default function HistoryControls({
       </div>
 
       {panel === "date" && (
-        <Card id="history-dates" role="group" aria-label="Date range" className="gap-2 p-3">
+        <Card id="list-dates" role="group" aria-label="Date range" className="gap-2 p-3">
           <div className="grid grid-cols-2 gap-2">
             <Field
               label="From"
@@ -136,32 +141,32 @@ export default function HistoryControls({
         </Card>
       )}
       {panel === "filter" && (
-        <Card id="history-filter" className="p-3">
+        <Card id="list-filter" className="p-3">
           <Segmented
             label="Show"
-            options={options}
-            value={filters.outcome ?? "ALL"}
-            onChange={(v) => onChange({ outcome: v === "ALL" ? undefined : v })}
+            options={choices}
+            value={filter ?? "ALL"}
+            onChange={(v) => onFilter(v === "ALL" ? undefined : v)}
           />
         </Card>
       )}
 
-      {(outcomeLabel || range) && (
+      {(filterLabel || dateText) && (
         <div className="flex flex-wrap gap-2">
-          {outcomeLabel && (
+          {filterLabel && (
             <Tag
-              text={outcomeLabel}
-              label={`Clear filter: ${outcomeLabel}`}
-              onClear={() => { onChange({ outcome: undefined }); filterButton.current?.focus(); }}
+              text={filterLabel}
+              label={`Clear filter: ${filterLabel}`}
+              onClear={() => { onFilter(undefined); filterButton.current?.focus(); }}
             />
           )}
-          {range && (
+          {dateText && (
             <Tag
-              text={range}
-              label={`Clear dates: ${range}`}
+              text={dateText}
+              label={`Clear dates: ${dateText}`}
               onClear={() => {
                 setDates({ from: "", to: "" });
-                onChange({ from: undefined, to: undefined });
+                onRange({ from: undefined, to: undefined });
                 dateButton.current?.focus();
               }}
             />

@@ -251,6 +251,56 @@ export interface Payback {
   fundBalance: number;
 }
 
+/** The filter of GET /api/captain/transactions. */
+export type MoneyFilter = 'MONEY_IN' | 'MONEY_OUT' | 'GAME_FEES' | 'REFUNDS';
+
+/** GAME_FEES covers a whole confirmed game. */
+export type MoneyKind = 'TOP_UP' | 'PLAYER_PAYBACK' | 'GAME_FEES' | 'REFUND';
+
+/** NO_SPOT: still on the wait list when the captain confirmed the game. */
+export type RefundReason = 'NO_SHOW' | 'WITHDREW' | 'NO_SPOT' | 'GAME_CANCELLED';
+
+export interface TransactionPerson {
+  userId: number;
+  name: string;
+  amount: number;
+  noShow: boolean;
+}
+
+// GET /api/captain/transactions returns a PageResponse of these
+export interface Transaction {
+  /** Only a key for the list. */
+  id: string;
+  kind: MoneyKind;
+  /** Always positive: kind says which way it went. */
+  amount: number;
+  /** YYYY-MM-DD in the team's time zone. For a payback, the day the captain entered. */
+  date: string;
+  /** When it was recorded. */
+  occurredAt: string;
+  /** null when it covers a whole game. */
+  playerName: string | null;
+  /** The game's, for GAME_FEES and REFUND. */
+  location: string | null;
+  refundReason: RefundReason | null;
+  note: string | null;
+  /** For DELETE /api/captain/paybacks/{id}. */
+  paybackId: number | null;
+  /** Who paid, or who got money back when a game was cancelled. Empty for the rest. */
+  people: TransactionPerson[];
+}
+
+export interface TransactionQuery {
+  /** Missing for everything. */
+  type?: MoneyFilter;
+  sort: 'NEWEST' | 'OLDEST';
+  /** YYYY-MM-DD in the team's time zone, inclusive. */
+  from?: string;
+  to?: string;
+  page: number;
+  size: number;
+}
+
 export type TopUpStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 // Shape returned by POST/GET /api/user/top-ups

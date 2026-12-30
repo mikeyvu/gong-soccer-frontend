@@ -412,7 +412,7 @@ For a payback recorded by mistake. The amount goes back to the player's balance 
 
 Response `200`: `{ "userId": 2, "balance": 45, "fundBalance": 500 }`. Another team's payback, or one already deleted, gets `404`.
 
-## 10. Transactions (Planned, task 6B)
+## 10. Transactions
 
 Decided on 2026-12-30. Captain only, and only the captain's own team. One list of the team's money, laid out like Game history.
 
